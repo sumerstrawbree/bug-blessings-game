@@ -1,168 +1,98 @@
-/* VARIABLES */
-let backgroundImg;
-let dayBackgroundImg;
-let nightBackgroundImg;
-let fallingObjectImg;
-let rottenStrawberryImg;
 
-// BOOK COVER BONUS ASSETS
-let bookCoverImages = [];
-let bookCoverFiles = ["BBB.png", "GU.png", "MCGU.png", "OLY.png"];
+/* BLESS UP GOD GAME */
 
-let bookBonus = null;
-let booksDroppedThisRound = 0;
-let maximumBookDrops = 2;
+const GAME_TITLE = "BLESS UP GOD GAME";
+const GAME_TIME_LIMIT = 90;
+const STARTING_LIVES = 5;
+const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
 
-// Randomized book cover selection and drop schedule
-let randomizedBookCoverIndexes = [];
+const COLORS = {
+  white: "#FFFFFF",
+  black: "#111111",
+  red: "#D62828",
+  paleRed: "#FCE8E8",
+  gray: "#666666",
+  lightGray: "#EDEDED"
+};
 
-// Remembers the two covers used last round so the next round gets a different pair
-let previousRoundBookIndexes = [];
-
-let bookDropSchedule = [];
-let gameStartTime = 0;
-
-let bookBonusAnimation = false;
-let bookBonusAnimationStartTime = 0;
-let bookBonusAnimationX = 0;
-let bookBonusAnimationY = 0;
-let bookBonusMessage = "";
-
-let characterImages = [];
-
-let characterNames = [
-  "The Bully",
-  "Mya",
-  "Sumer Strawbree",
-  "EJJ",
-  "Hamster Buddy"
+const characterFiles = [
+  "assets/Organ.gif",
+  "assets/Tambourine.gif"
 ];
 
-let characterFiles = [
-  "Bully.png",
-  "Mya.png",
-  "SumerStrawbree.png",
-  "EJJ.png",
-  "HamsterBuddy.png"
+const characterNames = [
+  "Character 1",
+  "Character 2"
 ];
 
-let selectedCharacter = 2;
+const noteFiles = [
+  "assets/16thNote.png",
+  "assets/8thNote.png",
+  "assets/QuarterNote.png",
+  "assets/2QuarterNote.png"
+];
+
+const noteNames = [
+  "16th Note",
+  "8th Note",
+  "Quarter Note",
+  "Two Quarter Notes"
+];
+
+let logoImage;
+let characterElements = [];
+let noteImages = [];
+
+let selectedCharacter = 0;
 let selectedDifficulty = "easy";
+let gameState = "start";
+let gameCanvas;
 
-let catcher;
-let fallingObject;
-let rottenStrawberry;
+let player = {
+  x: 200,
+  y: 325,
+  width: 100,
+  height: 120,
+  speed: 5
+};
+
+let fallingNotes = [];
+let spawnInterval = 1050;
+let noteSpeed = 2.5;
+let nextSpawnAt = 0;
 
 let score = 0;
-let lives = 5;
-
+let lives = STARTING_LIVES;
 let highScore = 0;
-let highScoreStorageKey = "berryCatchHighScore";
+let remainingTime = GAME_TIME_LIMIT;
+let lastTimerUpdate = 0;
 
 let comboStreak = 0;
-let comboBonus = false;
-let comboBonusStartTime = 0;
-let comboBonusX = 0;
-let comboBonusY = 0;
+let floatingMessages = [];
 
-let gameState = "start";
+let loadingStartedAt = 0;
+let preparationStartedAt = 0;
+let pausedAt = 0;
 
-let loadingStartTime;
-let preparationStartTime;
-
-let loadingDuration = 3000;
-let preparationDuration = 3000;
-
-let strawberrySpeed = 3;
-let rottenSpeed = 3;
-
-let plusOne = false;
-let minusOne = false;
-
-let plusOneX = 0;
-let plusOneY = 0;
-let minusOneX = 0;
-let minusOneY = 0;
-
-let animationStartTime = 0;
-let affirmation = "";
-
-let minimumBerryDistance = 110;
-
-let lastFreshX = null;
-let lastRottenX = null;
-
-let pauseStartTime = 0;
-
-let gameTimeLimit = 90;
-let remainingTime = 90;
-let timerLastUpdate = 0;
-let gameOverReason = "lives";
-
-let currentBackgroundMode = "day";
-let targetBackgroundMode = "day";
-let backgroundTransitionStart = 0;
-let backgroundTransitionDuration = 2000;
-let backgroundTransitioning = false;
-
-// DESKTOP KEYBOARD CONTROLS
-let gameCanvas;
 let movingLeft = false;
 let movingRight = false;
-
-// MOBILE TOUCH CONTROLS
-// Holds the finger's x position while the player is dragging.
-// null means no finger is currently steering the character.
 let touchTargetX = null;
 
-// PREVENT DOUBLE INPUT FROM MOUSE
 let lastPointerActionTime = 0;
+let gameOverReason = "";
 
+/* PRELOAD */
 
-/* NON-BLOCKING ASSET LOADING */
-function loadGameImage(path) {
-  return loadImage(
-    path,
-    function () {
-      console.log("Image loaded: " + path);
-    },
-    function (error) {
-      console.warn("Could not load image: " + path, error);
-    }
-  );
-}
-
-
-function loadGameAssets() {
-  backgroundImg = loadGameImage("assets/background.png");
-
-  dayBackgroundImg = loadGameImage("assets/Day.png");
-  nightBackgroundImg = loadGameImage("assets/Night.png");
-
-  fallingObjectImg = loadGameImage("assets/Strawberry.png");
-  rottenStrawberryImg = loadGameImage("assets/Rottenstrawberry.png");
-
-  for (let i = 0; i < bookCoverFiles.length; i++) {
-    bookCoverImages[i] = loadGameImage(
-      "assets/" + bookCoverFiles[i]
-    );
-  }
-
-  for (let i = 0; i < characterFiles.length; i++) {
-    characterImages[i] = loadGameImage(
-      "assets/" + characterFiles[i]
-    );
-  }
-}
-
-
-/* PRELOAD ALL GAME ASSETS */
 function preload() {
-  loadGameAssets();
+  logoImage = loadImage("assets/logo.png");
+
+  noteFiles.forEach((file) => {
+    noteImages.push(loadImage(file));
+  });
 }
 
+/* INITIALIZE GAME */
 
-/* SETUP */
 function setup() {
   gameCanvas = createCanvas(400, 400);
 
@@ -174,48 +104,70 @@ function setup() {
 
   loadHighScore();
 
-  catcher = {
-    x: width / 2,
-    y: height - 65,
-    w: 100,
-    h: 120,
-    speed: 3
-  };
+  // Create actual HTML image elements for animated GIFs.
+  characterElements = characterFiles.map((file) => {
+    const img = document.createElement("img");
 
-  fallingObject = {
-    x: 100,
-    y: -40,
-    w: 40,
-    h: 40,
-    speed: 3
-  };
+    img.src = file;
+    img.alt = "Bless Up God Game character";
+    img.draggable = false;
 
-  rottenStrawberry = {
-    x: 300,
-    y: -200,
-    w: 45,
-    h: 45,
-    speed: 3
-  };
+    img.style.position = "fixed";
+    img.style.pointerEvents = "none";
+    img.style.zIndex = "10";
+    img.style.objectFit = "contain";
+    img.style.display = "none";
+    img.style.maxWidth = "none";
+    img.style.maxHeight = "none";
 
-  resetFreshStrawberry();
-  resetRottenStrawberry();
+    document.body.appendChild(img);
+
+    return img;
+  });
 }
 
+/* MAIN DRAW LOOP */
 
-/* HIGH SCORE SYSTEM */
+function draw() {
+  background(
+    gameState === "start"
+      ? COLORS.black
+      : COLORS.white
+  );
+
+  hideCharacterImages();
+
+  if (gameState === "start") {
+    drawStartScreen();
+  } else if (gameState === "characterSelect") {
+    drawCharacterSelectScreen();
+  } else if (gameState === "difficultySelect") {
+    drawDifficultyScreen();
+  } else if (gameState === "instructions") {
+    drawInstructionsScreen();
+  } else if (gameState === "loading") {
+    drawLoadingScreen();
+  } else if (gameState === "preparation") {
+    drawPreparationScreen();
+  } else if (gameState === "playing") {
+    playGame();
+  } else if (gameState === "paused") {
+    drawPauseScreen();
+  } else if (gameState === "gameover") {
+    drawGameOverScreen();
+  }
+}
+
+/* HIGH SCORE */
+
 function loadHighScore() {
   try {
-    let savedScore = localStorage.getItem(highScoreStorageKey);
-
-    if (savedScore !== null) {
-      highScore = Number(savedScore) || 0;
-    }
+    highScore =
+      Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
   } catch (error) {
     highScore = 0;
   }
 }
-
 
 function updateHighScore() {
   if (score > highScore) {
@@ -223,1636 +175,1026 @@ function updateHighScore() {
 
     try {
       localStorage.setItem(
-        highScoreStorageKey,
-        highScore.toString()
+        HIGH_SCORE_KEY,
+        String(highScore)
       );
     } catch (error) {
-      // The game can still run if browser storage is unavailable.
+      /* Local storage is optional. */
     }
   }
 }
 
+/* UI ELEMENTS */
 
-function addPoints(points) {
-  score += points;
-  updateHighScore();
-}
-
-
-/* DRAW */
-function draw() {
-  imageMode(CORNER);
-
-  if (gameState === "playing") {
-    updateBackgroundTransition();
-    drawGameplayBackground();
-
-  } else if (gameState === "paused") {
-    if (backgroundImg) {
-      image(backgroundImg, 0, 0, width, height);
-    } else {
-      background(255, 240, 246);
-    }
-
-  } else {
-    if (backgroundImg) {
-      image(backgroundImg, 0, 0, width, height);
-    } else {
-      background(255, 240, 246);
-    }
-  }
-
-  imageMode(CENTER);
-
-  if (gameState === "start") {
-    drawStartScreen();
-
-  } else if (gameState === "characterSelect") {
-    drawCharacterSelectScreen();
-
-  } else if (gameState === "difficultySelect") {
-    drawDifficultySelectScreen();
-
-  } else if (gameState === "instructions") {
-    drawInstructionsScreen();
-
-  } else if (gameState === "loading") {
-    drawLoadingScreen();
-
-  } else if (gameState === "preparation") {
-    drawPreparationScreen();
-
-  } else if (gameState === "playing") {
-    playGame();
-
-  } else if (gameState === "paused") {
-    drawPauseScreen();
-
-  } else if (gameState === "gameover") {
-    drawGameOverScreen();
-  }
-}
-
-
-/* BACK BUTTON */
-function drawBackButton() {
-  fill("#c77b9b");
+function drawPanel(x, y, w, h) {
   noStroke();
-  rect(15, 15, 72, 30, 9);
+  fill(COLORS.white);
+  rect(x, y, w, h, 18);
 
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(13);
-  textAlign(CENTER, CENTER);
-  text("← BACK", 51, 30);
+  noFill();
+  stroke(COLORS.black);
+  strokeWeight(2);
+  rect(x, y, w, h, 18);
 }
 
+function drawButton(
+  label,
+  x,
+  y,
+  w,
+  h,
+  primary = true
+) {
+  stroke(COLORS.black);
+  strokeWeight(1.5);
 
-function isBackButtonVisible() {
-  return [
-    "characterSelect",
-    "difficultySelect",
-    "instructions",
-    "loading",
-    "preparation",
-    "paused",
-    "gameover"
-  ].includes(gameState);
-}
+  fill(primary ? COLORS.red : COLORS.white);
+  rect(x, y, w, h, 12);
 
-
-function goBack() {
-  if (gameState === "characterSelect") {
-    gameState = "start";
-
-  } else if (gameState === "difficultySelect") {
-    gameState = "characterSelect";
-
-  } else if (gameState === "instructions") {
-    gameState = "difficultySelect";
-
-  } else if (gameState === "loading" || gameState === "preparation") {
-    gameState = "instructions";
-
-  } else if (gameState === "paused") {
-    resumeGame();
-
-  } else if (gameState === "gameover") {
-    gameState = "instructions";
-  }
-}
-
-
-/* DAY/NIGHT BACKGROUND SYSTEM */
-function updateBackgroundTransition() {
-  let cycle = floor(score / 30);
-  let desiredBackground = cycle % 2 === 0 ? "day" : "night";
-
-  if (
-    desiredBackground !== targetBackgroundMode &&
-    !backgroundTransitioning
-  ) {
-    targetBackgroundMode = desiredBackground;
-    backgroundTransitionStart = millis();
-    backgroundTransitioning = true;
-  }
-
-  if (backgroundTransitioning) {
-    let elapsed = millis() - backgroundTransitionStart;
-
-    if (elapsed >= backgroundTransitionDuration) {
-      currentBackgroundMode = targetBackgroundMode;
-      backgroundTransitioning = false;
-    }
-  }
-}
-
-
-function drawGameplayBackground() {
-  let currentImage =
-    currentBackgroundMode === "day"
-      ? dayBackgroundImg
-      : nightBackgroundImg;
-
-  let targetImage =
-    targetBackgroundMode === "day"
-      ? dayBackgroundImg
-      : nightBackgroundImg;
-
-  if (currentImage) {
-    tint(255, 255);
-    image(currentImage, 0, 0, width, height);
-  }
-
-  if (backgroundTransitioning) {
-    let elapsed = millis() - backgroundTransitionStart;
-
-    let progress = constrain(
-      elapsed / backgroundTransitionDuration,
-      0,
-      1
-    );
-
-    let smoothProgress = progress * progress * (3 - 2 * progress);
-
-    if (targetImage) {
-      tint(255, smoothProgress * 255);
-      image(targetImage, 0, 0, width, height);
-      noTint();
-    }
-  }
-
-  noTint();
-}
-
-
-/* HOME SCREEN */
-function drawStartScreen() {
-  fill(255, 245, 250);
   noStroke();
-  rect(15, 65, 370, 285, 20);
+  fill(primary ? COLORS.white : COLORS.black);
 
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(35);
-  fill("#d93670");
-  text("Sumer Strawbree's", width / 2, 145);
-
-  textFont("Quicksand");
-  textStyle(NORMAL);
-  textSize(27);
-  fill("#9e5270");
-  text("Berry Catch", width / 2, 190);
-
-  textSize(14);
-  fill("#754b5c");
-  text("Catch the fresh strawberries!", width / 2, 235);
-  text("Avoid the rotten ones!", width / 2, 257);
-
-  textFont("Fredoka");
+  textFont("Arial");
   textStyle(BOLD);
   textSize(16);
-  fill("#d93670");
-  text("PERSONAL BEST: " + highScore, width / 2, 282);
-
-  fill("#e85d8c");
-  rect(115, 305, 170, 43, 15);
-
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(19);
-  fill("white");
-  text("START", width / 2, 327);
+  text(label, x + w / 2, y + h / 2);
 }
 
-
-/* CHARACTER SELECTION SCREEN */
-function drawCharacterSelectScreen() {
-  fill(255, 245, 250);
+function drawHeader(subtitle) {
+  fill(COLORS.black);
   noStroke();
-  rect(8, 15, 384, 370, 20);
-
-  drawBackButton();
-
-  fill("#d93670");
-  textFont("Fredoka");
+  textFont("Arial");
   textStyle(BOLD);
   textSize(25);
-  text("Choose Your Character", width / 2, 52);
 
-  let cardWidth = 70;
-  let cardHeight = 195;
-  let cardY = 105;
-  let gap = 7;
-  let startX = 11;
+  text(GAME_TITLE, 200, 43);
 
-  for (let i = 0; i < characterImages.length; i++) {
-    let cardX = startX + i * (cardWidth + gap);
+  if (subtitle) {
+    textStyle(NORMAL);
+    textSize(12);
+    fill(COLORS.gray);
+    text(subtitle, 200, 68);
+  }
 
-    if (selectedCharacter === i) {
-      stroke("#e85d8c");
-      strokeWeight(3);
-      fill("#ffe0eb");
-    } else {
-      stroke("#f3b5ca");
-      strokeWeight(1);
-      fill("#fffafd");
-    }
+  stroke(COLORS.red);
+  strokeWeight(4);
+  line(95, 82, 305, 82);
+}
 
-    rect(cardX, cardY, cardWidth, cardHeight, 10);
+function drawBackButton() {
+  drawButton("← BACK", 15, 14, 76, 30, false);
+}
 
-    if (
-      characterImages[i] &&
-      characterImages[i].width > 0 &&
-      characterImages[i].height > 0
-    ) {
-      drawFittedImage(
-        characterImages[i],
-        cardX + cardWidth / 2,
-        cardY + 72,
-        62,
-        86
-      );
-    } else {
-      noStroke();
-      fill("#f3b5ca");
-      textFont("Quicksand");
-      textStyle(BOLD);
-      textSize(9);
-      text("Loading...", cardX + cardWidth / 2, cardY + 72);
-    }
+/* HOME SCREEN */
+
+function drawStartScreen() {
+  background(COLORS.black);
+
+  // Company logo at the top.
+  if (logoImage && logoImage.width > 0) {
+    const maxWidth = 260;
+    const maxHeight = 105;
+
+    const scale = Math.min(
+      maxWidth / logoImage.width,
+      maxHeight / logoImage.height
+    );
+
+    image(
+      logoImage,
+      200,
+      90,
+      logoImage.width * scale,
+      logoImage.height * scale
+    );
+  }
+
+  // Animated characters. No player-name labels.
+  drawCharacterImage(0, 145, 225, 130, 150);
+  drawCharacterImage(1, 255, 225, 130, 150);
+  // Personal best.
+  noStroke();
+  fill(COLORS.white);
+  textStyle(NORMAL);
+  textSize(12);
+
+  text(
+    "PERSONAL BEST: " + highScore,
+    200,
+    325
+  );
+
+  // Start button.
+  drawButton("START", 115, 350, 170, 36);
+}
+
+/* ANIMATED CHARACTER GIFS */
+
+function drawCharacterImage(index, x, y, maxW, maxH) {
+  const img = characterElements[index];
+
+  if (!img) {
+    return;
+  }
+
+  const canvasRect = gameCanvas.elt.getBoundingClientRect();
+
+  const scaleX = canvasRect.width / width;
+  const scaleY = canvasRect.height / height;
+
+  // Both original GIF files are 1500 x 1500.
+  const originalWidth = 1500;
+  const originalHeight = 1500;
+
+  // Uniform scaling preserves the original proportions.
+  const imageScale = Math.min(
+    maxW / originalWidth,
+    maxH / originalHeight
+  );
+
+  const imageWidth = originalWidth * imageScale;
+  const imageHeight = originalHeight * imageScale;
+
+  img.style.display = "block";
+
+  img.style.width =
+    imageWidth * scaleX + "px";
+
+  img.style.height =
+    imageHeight * scaleY + "px";
+
+  img.style.left =
+    canvasRect.left +
+    (x - imageWidth / 2) * scaleX +
+    "px";
+
+  img.style.top =
+    canvasRect.top +
+    (y - imageHeight / 2) * scaleY +
+    "px";
+}
+
+function hideCharacterImages() {
+  characterElements.forEach((img) => {
+    img.style.display = "none";
+  });
+}
+
+/* CHARACTER SELECTION */
+
+function drawCharacterSelectScreen() {
+  drawHeader("CHOOSE YOUR CHARACTER");
+  drawBackButton();
+
+  const cardXs = [45, 215];
+
+  for (let i = 0; i < 2; i++) {
+    stroke(
+      selectedCharacter === i
+        ? COLORS.red
+        : COLORS.black
+    );
+
+    strokeWeight(
+      selectedCharacter === i ? 4 : 1.5
+    );
+
+    fill(
+      selectedCharacter === i
+        ? COLORS.paleRed
+        : COLORS.white
+    );
+
+    rect(cardXs[i], 112, 140, 190, 14);
+
+    drawCharacterImage(
+      i,
+      cardXs[i] + 70,
+      195,
+      100,
+      120
+    );
 
     noStroke();
-    fill("#754b5c");
-    textFont("Quicksand");
+    fill(COLORS.black);
     textStyle(BOLD);
-    textSize(9);
+    textSize(11);
 
-    let labelLines = {
-      "The Bully": ["The", "Bully"],
-      "Mya": ["Mya"],
-      "Sumer Strawbree": ["Sumer", "Strawbree"],
-      "EJJ": ["EJJ"],
-      "Hamster Buddy": ["Hamster", "Buddy"]
-    }[characterNames[i]] || [characterNames[i]];
-
-    if (labelLines.length === 1) {
-      text(labelLines[0], cardX + cardWidth / 2, cardY + 145);
-    } else {
-      text(labelLines[0], cardX + cardWidth / 2, cardY + 139);
-      text(labelLines[1], cardX + cardWidth / 2, cardY + 153);
-    }
+    text(
+      characterNames[i],
+      cardXs[i] + 70,
+      270
+    );
 
     if (selectedCharacter === i) {
-      fill("#d93670");
-      textFont("Fredoka");
+      fill(COLORS.red);
       textSize(10);
-      text("SELECTED", cardX + cardWidth / 2, cardY + 179);
+
+      text(
+        "SELECTED",
+        cardXs[i] + 70,
+        288
+      );
     }
   }
 
-  noStroke();
-  fill("#e85d8c");
-  rect(115, 325, 170, 43, 15);
-
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(19);
-  text("NEXT", width / 2, 347);
+  drawButton("NEXT", 115, 330, 170, 38);
 }
 
+/* DIFFICULTY SELECTION */
 
-/* DIFFICULTY SELECTION SCREEN */
-function drawDifficultySelectScreen() {
-  fill(255, 245, 250);
-  noStroke();
-  rect(25, 20, 350, 365, 20);
-
+function drawDifficultyScreen() {
+  drawHeader("CHOOSE YOUR DIFFICULTY");
   drawBackButton();
 
-  fill("#d93670");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(27);
-  textAlign(CENTER, CENTER);
-  text("Choose Your Difficulty", width / 2, 65);
-
-  let difficulties = [
+  const choices = [
     {
       name: "EASY",
-      description: "Slower strawberries",
-      y: 115,
-      color: "#86bd91"
+      detail: "Slower notes",
+      y: 115
     },
     {
       name: "MEDIUM",
-      description: "Moderate speed",
-      y: 190,
-      color: "#e9a45f"
+      detail: "Moderate speed",
+      y: 190
     },
     {
       name: "HARD",
-      description: "Faster strawberries",
-      y: 265,
-      color: "#e5788e"
+      detail: "Faster notes",
+      y: 265
     }
   ];
 
-  for (let i = 0; i < difficulties.length; i++) {
-    let difficulty = difficulties[i];
+  choices.forEach((choice) => {
+    const selected =
+      selectedDifficulty === choice.name.toLowerCase();
 
-    let isSelected =
-      selectedDifficulty === difficulty.name.toLowerCase();
+    stroke(selected ? COLORS.red : COLORS.black);
+    strokeWeight(selected ? 3 : 1);
 
-    if (isSelected) {
-      stroke("#d93670");
-      strokeWeight(3);
-    } else {
-      stroke("#f3b5ca");
-      strokeWeight(1);
-    }
-
-    fill(difficulty.color);
-    rect(65, difficulty.y, 270, 60, 12);
+    fill(selected ? COLORS.paleRed : COLORS.white);
+    rect(65, choice.y, 270, 58, 12);
 
     noStroke();
-
-    fill("white");
-    textFont("Fredoka");
+    fill(COLORS.black);
     textStyle(BOLD);
-    textSize(19);
-    textAlign(CENTER, CENTER);
-    text(difficulty.name, width / 2, difficulty.y + 17);
+    textSize(17);
 
-    fill("white");
-    textFont("Quicksand");
+    text(choice.name, 200, choice.y + 19);
+
     textStyle(NORMAL);
-    textSize(12);
+    textSize(11);
+
     text(
-      difficulty.description,
-      width / 2,
-      difficulty.y + 37
+      choice.detail,
+      200,
+      choice.y + 40
     );
+  });
 
-    if (isSelected) {
-      fill("white");
-      textFont("Fredoka");
-      textStyle(BOLD);
-      textSize(10);
-      text(
-        "✓ SELECTED",
-        width / 2,
-        difficulty.y + 52
-      );
-    }
-  }
-
-  noStroke();
-  fill("#e85d8c");
-  rect(115, 345, 170, 38, 12);
-
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(18);
-  textAlign(CENTER, CENTER);
-  text("PLAY", width / 2, 364);
+  drawButton("CONTINUE", 115, 345, 170, 38);
 }
 
+/* INSTRUCTIONS */
 
-/* PRE-GAME INSTRUCTIONS */
 function drawInstructionsScreen() {
-  fill(255, 245, 250);
-  noStroke();
-  rect(22, 28, 356, 344, 20);
-
+  drawHeader("HOW TO PLAY");
   drawBackButton();
 
-  fill("#d93670");
-  textFont("Fredoka");
+  drawPanel(28, 105, 344, 250);
+
+  fill(COLORS.black);
+  noStroke();
   textStyle(BOLD);
-  textSize(27);
-  text("How to Play", width / 2, 65);
+  textSize(16);
 
-  fill("#754b5c");
-  textFont("Quicksand");
-  textStyle(BOLD);
-  textSize(15);
-  text("Goal: Catch as many fresh strawberries", width / 2, 108);
-  text("as you can before the time runs out!", width / 2, 130);
+  text(
+    "Collect the falling musical notes!",
+    200,
+    145
+  );
 
-  textAlign(LEFT, CENTER);
-  textSize(14);
-  fill("#35a85b");
-  text("Fresh strawberry: +1 point", 55, 178);
-
-  fill("#d94b59");
-  text("Rotten strawberry: Lose 1 life", 55, 211);
-
-  fill("#b477d1");
-  text("Book cover: +10 bonus points!", 55, 244);
-
-  fill("#754b5c");
-  textFont("Quicksand");
   textStyle(NORMAL);
-  textSize(12);
-  text("Two rare book bonuses appear each round!", 55, 277);
-  text("Catch them for extra bonus points!", 55, 294);
+  textSize(13);
 
-  textAlign(CENTER, CENTER);
-  fill("#e85d8c");
-  rect(105, 320, 190, 40, 14);
+  text("Each note earns points.", 200, 183);
+  text("Miss a note and lose one life.", 200, 210);
+  text("Collect notes in a row to build a combo.", 200, 237);
+  text("Move with ← → or A / D.", 200, 264);
+  text("On mobile, drag left or right.", 200, 286);
 
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(17);
-  text("LET'S PLAY!", width / 2, 340);
+  drawButton("LET'S PLAY", 105, 310, 190, 36);
 }
-
-
-/* APPLY DIFFICULTY */
-function applyDifficulty() {
-  if (selectedDifficulty === "easy") {
-    strawberrySpeed = 3;
-    rottenSpeed = 3;
-
-  } else if (selectedDifficulty === "medium") {
-    strawberrySpeed = 4;
-    rottenSpeed = 4;
-
-  } else if (selectedDifficulty === "hard") {
-    strawberrySpeed = 5;
-    rottenSpeed = 5;
-  }
-}
-
 
 /* LOADING SCREEN */
+
 function drawLoadingScreen() {
-  drawBackButton();
+  drawHeader("GETTING THE MUSIC READY");
 
-  fill("#d93670");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(30);
-  text("Getting Berry Ready...", width / 2, 175);
+  fill(COLORS.black);
+  noStroke();
+  textSize(15);
 
-  textFont("Quicksand");
-  textStyle(NORMAL);
-  textSize(17);
-  fill("#754b5c");
-  text("Loading your game!", width / 2, 215);
+  text("Loading your game...", 200, 185);
 
-  let elapsed = millis() - loadingStartTime;
-  let progress = constrain(elapsed / loadingDuration, 0, 1);
+  const progress = constrain(
+    (millis() - loadingStartedAt) / 1800,
+    0,
+    1
+  );
 
   noFill();
-  stroke("#e9a5bc");
-  strokeWeight(10);
-  rect(85, 260, 230, 12, 10);
+  stroke(COLORS.black);
+  strokeWeight(2);
+
+  rect(75, 225, 250, 16, 8);
 
   noStroke();
-  fill("#e85d8c");
-  rect(85, 260, 230 * progress, 12, 10);
+  fill(COLORS.red);
 
-  if (elapsed >= loadingDuration) {
+  rect(
+    75,
+    225,
+    250 * progress,
+    16,
+    8
+  );
+
+  if (progress >= 1) {
     gameState = "preparation";
-    preparationStartTime = millis();
+    preparationStartedAt = millis();
   }
 }
 
+/* PREPARATION COUNTDOWN */
 
-/* PREPARATION SCREEN */
 function drawPreparationScreen() {
-  drawBackButton();
+  drawGameplayHUD(false);
+  drawPlayer();
 
-  moveCatcher();
-  drawCatcher();
+  const countdown =
+    3 - floor(
+      (millis() - preparationStartedAt) / 1000
+    );
 
-  let elapsed = millis() - preparationStartTime;
-  let countdown = ceil((preparationDuration - elapsed) / 1000);
-
-  fill("#d93670");
-  textFont("Fredoka");
+  fill(COLORS.red);
+  noStroke();
   textStyle(BOLD);
-  textSize(27);
-  text("Get Ready!", width / 2, 100);
+  textSize(38);
 
-  textFont("Quicksand");
-  textStyle(BOLD);
-  textSize(20);
-  fill("white");
-
-  if (countdown > 0) {
-    text(countdown, width / 2, 145);
-  }
-
-  if (elapsed >= preparationDuration) {
-    remainingTime = gameTimeLimit;
-    timerLastUpdate = millis();
-
-    // Start the 90-second gameplay timer.
-    gameStartTime = millis();
-
-    // Exactly two book drops are scheduled for this round.
-    // The first appears between 18 and 35 seconds.
-    // The second appears between 55 and 75 seconds.
-    bookDropSchedule = [
-      random(18000, 35000),
-      random(55000, 75000)
-    ];
-
-    // Randomize the two book covers for this round.
-    // The two selected covers will be different.
-    // Covers used in the previous round are skipped, so every
-    // round gets a different pair than the round before it.
-    let availableBookIndexes = [];
-
-    for (let i = 0; i < bookCoverFiles.length; i++) {
-      if (!previousRoundBookIndexes.includes(i)) {
-        availableBookIndexes.push(i);
-      }
-    }
-
-    // Safety net: if fewer than two covers are available, use all of them.
-    if (availableBookIndexes.length < 2) {
-      availableBookIndexes = [0, 1, 2, 3];
-    }
-
-    randomizedBookCoverIndexes = shuffle(availableBookIndexes).slice(0, 2);
-
-    // Remember this round's pair for the next round.
-    previousRoundBookIndexes = randomizedBookCoverIndexes.slice();
-
-    booksDroppedThisRound = 0;
-    bookBonus = null;
-
-    gameState = "playing";
-  }
-}
-
-
-/* FIT IMAGE WITHOUT DISTORTING IT */
-function drawFittedImage(img, x, y, maxWidth, maxHeight) {
-  if (!img || img.width <= 0 || img.height <= 0) {
-    return;
-  }
-
-  let scale = min(
-    maxWidth / img.width,
-    maxHeight / img.height
+  text(
+    countdown > 0 ? countdown : "GO!",
+    200,
+    175
   );
-
-  let displayWidth = img.width * scale;
-  let displayHeight = img.height * scale;
-
-  image(
-    img,
-    x,
-    y,
-    displayWidth,
-    displayHeight
-  );
-}
-
-
-/* DRAW SELECTED CHARACTER */
-function drawCatcher() {
-  let selectedImage = characterImages[selectedCharacter];
 
   if (
-    selectedImage &&
-    selectedImage.width > 0 &&
-    selectedImage.height > 0
+    millis() - preparationStartedAt >= 3000
   ) {
-    drawFittedImage(
-      selectedImage,
-      catcher.x,
-      catcher.y,
-      115,
-      catcher.h
-    );
+    gameState = "playing";
+    remainingTime = GAME_TIME_LIMIT;
+    lastTimerUpdate = millis();
+    nextSpawnAt = millis() + 400;
+    fallingNotes = [];
+    comboStreak = 0;
   }
 }
 
+/* DIFFICULTY SETTINGS */
 
-/* UPDATE GAME TIMER */
-function updateGameTimer() {
-  let currentTime = millis();
-  let elapsed = currentTime - timerLastUpdate;
-
-  timerLastUpdate = currentTime;
-
-  remainingTime -= elapsed / 1000;
-  remainingTime = max(0, remainingTime);
-
-  if (remainingTime <= 0) {
-    remainingTime = 0;
-    gameOverReason = "time";
-    gameState = "gameover";
-  }
-}
-
-
-/* TIMER DISPLAY */
-function drawGameTimer() {
-  let displayedTime = ceil(remainingTime);
-
-  let minutes = floor(displayedTime / 60);
-  let seconds = displayedTime % 60;
-
-  let formattedTime =
-    minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
-
-  fill(255, 245, 250);
-  noStroke();
-  rect(175, 8, 75, 34, 10);
-
-  if (displayedTime <= 15) {
-    fill("#e53950");
+function setDifficulty() {
+  if (selectedDifficulty === "easy") {
+    noteSpeed = 2.4;
+    spawnInterval = 1150;
+    player.speed = 5;
+  } else if (selectedDifficulty === "medium") {
+    noteSpeed = 3.3;
+    spawnInterval = 900;
+    player.speed = 5.5;
   } else {
-    fill("#d93670");
-  }
-
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(17);
-  textAlign(CENTER, CENTER);
-  text(formattedTime, 212, 25);
-}
-
-
-/* PAUSE BUTTON */
-function drawPauseButton() {
-  fill("#c77b9b");
-  noStroke();
-  rect(320, 8, 72, 34, 10);
-
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(14);
-  text("PAUSE", 356, 25);
-}
-
-
-/* MAIN GAME */
-function playGame() {
-  updateGameTimer();
-
-  if (gameState !== "playing") {
-    return;
-  }
-
-  moveCatcher();
-
-  fallingObject.y += fallingObject.speed;
-  rottenStrawberry.y += rottenStrawberry.speed;
-
-  drawCatcher();
-
-  if (fallingObjectImg) {
-    image(
-      fallingObjectImg,
-      fallingObject.x,
-      fallingObject.y,
-      fallingObject.w,
-      fallingObject.h
-    );
-  }
-
-  if (rottenStrawberryImg) {
-    image(
-      rottenStrawberryImg,
-      rottenStrawberry.x,
-      rottenStrawberry.y,
-      rottenStrawberry.w,
-      rottenStrawberry.h
-    );
-  }
-
-  // Draw and update the two rare book bonuses.
-  updateBookBonus();
-
-  if (isColliding(catcher, fallingObject)) {
-    addPoints(1);
-
-    comboStreak++;
-
-    plusOne = true;
-    plusOneX = fallingObject.x;
-    plusOneY = fallingObject.y;
-    animationStartTime = millis();
-
-    if (comboStreak % 5 === 0) {
-      addPoints(5);
-
-      comboBonus = true;
-      comboBonusStartTime = millis();
-      comboBonusX = fallingObject.x;
-      comboBonusY = fallingObject.y;
-
-      affirmation = random([
-        "You're doing amazing!",
-        "Keep shining!",
-        "You've got this!",
-        "You are berry special!",
-        "Believe in yourself!",
-        "Keep growing!"
-      ]);
-    }
-
-    resetFreshStrawberry();
-  }
-
-  if (isColliding(catcher, rottenStrawberry)) {
-    loseLife(rottenStrawberry.x, rottenStrawberry.y);
-
-    comboStreak = 0;
-
-    resetRottenStrawberry();
-  }
-
-  if (fallingObject.y - fallingObject.h / 2 > height) {
-    loseLife(fallingObject.x, height - 15);
-
-    comboStreak = 0;
-
-    resetFreshStrawberry();
-  }
-
-  if (rottenStrawberry.y - rottenStrawberry.h / 2 > height) {
-    resetRottenStrawberry();
-  }
-
-  drawScoreboard();
-  drawAnimations();
-  drawComboBonus();
-  drawBookBonusAnimation();
-
-  if (affirmation !== "") {
-    fill("white");
-    textFont("Fredoka");
-    textStyle(BOLD);
-    textSize(16);
-    textAlign(CENTER, CENTER);
-    text(affirmation, width / 2, 105);
-  }
-
-  drawGameTimer();
-  drawPauseButton();
-
-  if (lives <= 0) {
-    gameOverReason = "lives";
-    gameState = "gameover";
+    noteSpeed = 4.2;
+    spawnInterval = 720;
+    player.speed = 6;
   }
 }
 
+/* PLAYER */
 
-/* PAUSE MENU */
-function drawPauseScreen() {
-  fill(70, 30, 50, 150);
-  noStroke();
-  rect(0, 0, width, height);
-
-  fill(255, 245, 250);
-  rect(45, 65, 310, 270, 20);
-
-  drawBackButton();
-
-  fill("#d93670");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(35);
-  text("PAUSED", width / 2, 110);
-
-  fill("#754b5c");
-  textFont("Quicksand");
-  textStyle(NORMAL);
-  textSize(15);
-  text("Take a break!", width / 2, 150);
-
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(18);
-  fill("#d93670");
-  text("TIME LEFT: " + ceil(remainingTime) + "s", width / 2, 170);
-
-  fill("#e85d8c");
-  rect(105, 195, 190, 45);
-
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(19);
-  text("RESUME", width / 2, 218);
-
-  fill("#c77b9b");
-  rect(105, 250, 190, 45);
-
-  fill("white");
-  textSize(19);
-  text("RESTART", width / 2, 273);
-
-  fill("#754b5c");
-  textFont("Quicksand");
-  textStyle(NORMAL);
-  textSize(12);
-  text("Press P to resume", width / 2, 315);
+function drawPlayer() {
+  drawCharacterImage(
+    selectedCharacter,
+    player.x,
+    player.y,
+    player.width,
+    player.height
+  );
 }
 
-
-/* KEYBOARD CONTROLS */
-function keyPressed() {
-  if (keyCode === LEFT_ARROW) {
-    movingLeft = true;
-    return false;
-  }
-
-  if (keyCode === RIGHT_ARROW) {
-    movingRight = true;
-    return false;
-  }
-
-  if (key === "p" || key === "P") {
-    if (gameState === "playing") {
-      pauseGame();
-
-    } else if (gameState === "paused") {
-      resumeGame();
-    }
-  }
-}
-
-
-function keyReleased() {
-  if (keyCode === LEFT_ARROW) {
-    movingLeft = false;
-    return false;
-  }
-
-  if (keyCode === RIGHT_ARROW) {
-    movingRight = false;
-    return false;
-  }
-}
-
-
-/* PAUSE AND RESUME */
-function pauseGame() {
-  if (gameState !== "playing") {
-    return;
-  }
-
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
-
-  pauseStartTime = millis();
-  gameState = "paused";
-}
-
-
-function resumeGame() {
-  if (gameState !== "paused") {
-    return;
-  }
-
-  let pausedDuration = millis() - pauseStartTime;
-
-  if (backgroundTransitioning) {
-    backgroundTransitionStart += pausedDuration;
-  }
-
-  animationStartTime += pausedDuration;
-  comboBonusStartTime += pausedDuration;
-  bookBonusAnimationStartTime += pausedDuration;
-
-  // Keep the book schedule paused too.
-  if (gameStartTime > 0) {
-    gameStartTime += pausedDuration;
-  }
-
-  timerLastUpdate = millis();
-
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
-
-  gameState = "playing";
-
-  if (gameCanvas && gameCanvas.elt) {
-    gameCanvas.elt.focus();
-  }
-}
-
-
-/* PLAYER MOVEMENT */
-function moveCatcher() {
-  if (!catcher) {
-    return;
-  }
-
+function movePlayer() {
   if (movingLeft) {
-    catcher.x -= catcher.speed;
+    player.x -= player.speed;
   }
 
   if (movingRight) {
-    catcher.x += catcher.speed;
+    player.x += player.speed;
   }
 
-  // Mobile: the character follows the player's finger.
   if (touchTargetX !== null) {
-    catcher.x = touchTargetX;
-  }
-
-  catcher.x = constrain(
-    catcher.x,
-    catcher.w / 2,
-    width - catcher.w / 2
-  );
-}
-
-
-/* COMBO BONUS ANIMATION */
-function drawComboBonus() {
-  let elapsed = millis() - comboBonusStartTime;
-
-  if (comboBonus && elapsed < 1100) {
-    fill("#ffd700");
-    textFont("Fredoka");
-    textStyle(BOLD);
-    textSize(22);
-
-    text(
-      "+5 COMBO BONUS!",
-      comboBonusX,
-      comboBonusY - elapsed / 25
+    player.x = lerp(
+      player.x,
+      touchTargetX,
+      0.35
     );
+  }
 
-  } else {
-    comboBonus = false;
+  player.x = constrain(
+    player.x,
+    player.width / 2 + 5,
+    width - player.width / 2 - 5
+  );
+}
+
+/* NOTE SPAWNING */
+
+function spawnNote() {
+  // A note type can appear only once while that same type is still on screen.
+
+  const activeTypes = fallingNotes.map(
+    (note) => note.type
+  );
+
+  const availableTypes = [0, 1, 2, 3].filter(
+    (type) => !activeTypes.includes(type)
+  );
+
+  if (availableTypes.length === 0) {
+    return;
+  }
+
+  const type = random(availableTypes);
+  const size = type === 3 ? 43 : 38;
+
+  fallingNotes.push({
+    type,
+    x: random(28, width - 28),
+    y: -size,
+    size,
+    speed: noteSpeed * random(0.88, 1.12)
+  });
+}
+
+/* MAIN GAMEPLAY */
+
+function playGame() {
+  updateTimer();
+  movePlayer();
+
+  if (millis() >= nextSpawnAt) {
+    spawnNote();
+
+    nextSpawnAt =
+      millis() +
+      spawnInterval * random(0.8, 1.2);
+  }
+
+  drawGameplayHUD(true);
+  updateAndDrawNotes();
+  drawPlayer();
+  drawFloatingMessages();
+}
+
+/* TIMER */
+
+function updateTimer() {
+  const now = millis();
+
+  remainingTime = max(
+    0,
+    remainingTime -
+      (now - lastTimerUpdate) / 1000
+  );
+
+  lastTimerUpdate = now;
+
+  if (remainingTime <= 0) {
+    remainingTime = 0;
+    endGame("time");
   }
 }
 
+/* GAMEPLAY HUD */
 
-/* COLLISION DETECTION */
-function isColliding(character, berry) {
-  let characterLeft = character.x - character.w / 2;
-  let characterRight = character.x + character.w / 2;
-  let characterTop = character.y - character.h / 2;
-  let characterBottom = character.y + character.h / 2;
-
-  let berryLeft = berry.x - berry.w / 2;
-  let berryRight = berry.x + berry.w / 2;
-  let berryTop = berry.y - berry.h / 2;
-  let berryBottom = berry.y + berry.h / 2;
-
-  return (
-    characterLeft < berryRight &&
-    characterRight > berryLeft &&
-    characterTop < berryBottom &&
-    characterBottom > berryTop
-  );
-}
-
-
-/* RANDOMIZED STRAWBERRY POSITION */
-function getSeparatedX(otherX, previousX) {
-  let newX;
-  let attempts = 0;
-
-  do {
-    newX = random(30, width - 30);
-    attempts++;
-
-  } while (
-    (
-      abs(newX - otherX) < minimumBerryDistance ||
-      (
-        previousX !== null &&
-        abs(newX - previousX) < 70
-      )
-    ) &&
-    attempts < 100
-  );
-
-  return newX;
-}
-
-
-function resetFreshStrawberry() {
-  let previousX = lastFreshX;
-
-  lastFreshX = fallingObject.x;
-
-  fallingObject.x = getSeparatedX(
-    rottenStrawberry.x,
-    previousX
-  );
-
-  fallingObject.y = -random(60, 450);
-
-  fallingObject.speed = random(
-    strawberrySpeed * 0.60,
-    strawberrySpeed * 1.35
-  );
-}
-
-
-function resetRottenStrawberry() {
-  let previousX = lastRottenX;
-
-  lastRottenX = rottenStrawberry.x;
-
-  rottenStrawberry.x = getSeparatedX(
-    fallingObject.x,
-    previousX
-  );
-
-  rottenStrawberry.y = -random(120, 800);
-
-  rottenStrawberry.speed = random(
-    rottenSpeed * 0.60,
-    rottenSpeed * 1.35
-  );
-}
-
-
-/* LIFE SYSTEM */
-function loseLife(x, y) {
-  lives--;
-
-  minusOne = true;
-  minusOneX = x;
-  minusOneY = y;
-
-  animationStartTime = millis();
-}
-
-
-/* SCOREBOARD */
-function drawScoreboard() {
-  fill("white");
+function drawGameplayHUD(showPause) {
   noStroke();
-  rect(8, 8, 145, 68, 10);
+  fill(COLORS.black);
+  rect(0, 0, width, 48);
 
-  fill("#d93670");
-  textFont("Fredoka");
+  fill(COLORS.white);
   textStyle(BOLD);
   textSize(14);
-  textAlign(LEFT, CENTER);
 
-  text("Score: " + score, 17, 22);
-  text("Lives: " + lives, 17, 41);
+  text("SCORE " + score, 65, 18);
+  text("LIVES " + "♥".repeat(lives), 200, 18);
 
-  let comboProgress = comboStreak % 5;
-  let catchesUntilBonus = 5 - comboProgress;
+  const secs = ceil(remainingTime);
 
-  textSize(12);
+  fill(
+    secs <= 15
+      ? "#FF7777"
+      : COLORS.white
+  );
 
-  if (comboStreak > 0) {
-    text(
-      "Combo: " + comboStreak + " | Next bonus: " + catchesUntilBonus,
-      17,
-      61
+  text(
+    floor(secs / 60) +
+      ":" +
+      String(secs % 60).padStart(2, "0"),
+    325,
+    18
+  );
+
+  if (showPause) {
+    fill(COLORS.red);
+    rect(350, 29, 38, 14, 5);
+
+    fill(COLORS.white);
+    textSize(9);
+    text("PAUSE", 369, 36);
+  }
+}
+
+/* NOTE MOVEMENT AND COLLISION */
+
+function updateAndDrawNotes() {
+  for (
+    let i = fallingNotes.length - 1;
+    i >= 0;
+    i--
+  ) {
+    const note = fallingNotes[i];
+
+    note.y += note.speed;
+
+    const img = noteImages[note.type];
+
+    if (img && img.width > 0) {
+      image(
+        img,
+        note.x,
+        note.y,
+        note.size,
+        note.size
+      );
+    } else {
+      fill(COLORS.black);
+      noStroke();
+      textSize(28);
+      text("♪", note.x, note.y);
+    }
+
+    if (isNoteCaught(note)) {
+      score += 1;
+      comboStreak += 1;
+
+      floatingMessages.push({
+        text: "+1",
+        x: note.x,
+        y: note.y,
+        until: millis() + 650
+      });
+
+      if (
+        comboStreak > 0 &&
+        comboStreak % 5 === 0
+      ) {
+        score += 5;
+
+        floatingMessages.push({
+          text: "COMBO +5",
+          x: note.x,
+          y: note.y - 24,
+          until: millis() + 900
+        });
+      }
+
+      updateHighScore();
+      fallingNotes.splice(i, 1);
+
+    } else if (
+      note.y - note.size / 2 > height
+    ) {
+      fallingNotes.splice(i, 1);
+
+      lives -= 1;
+      comboStreak = 0;
+
+      floatingMessages.push({
+        text: "MISSED!",
+        x: constrain(note.x, 45, 355),
+        y: 345,
+        until: millis() + 750
+      });
+
+      if (lives <= 0) {
+        endGame("lives");
+      }
+    }
+  }
+}
+
+/* COLLISION DETECTION */
+
+function isNoteCaught(note) {
+  const playerLeft = player.x - 43;
+  const playerRight = player.x + 43;
+  const playerTop = player.y - 48;
+  const playerBottom = player.y + 48;
+
+  return (
+    note.x + note.size / 2 > playerLeft &&
+    note.x - note.size / 2 < playerRight &&
+    note.y + note.size / 2 > playerTop &&
+    note.y - note.size / 2 < playerBottom
+  );
+}
+
+/* FLOATING SCORE MESSAGES */
+
+function drawFloatingMessages() {
+  floatingMessages = floatingMessages.filter(
+    (message) => message.until > millis()
+  );
+
+  floatingMessages.forEach((message) => {
+    const alpha = map(
+      message.until - millis(),
+      0,
+      900,
+      0,
+      255,
+      true
     );
-  } else {
-    text("Combo: 0 | Next bonus: 5", 17, 61);
-  }
 
-  textAlign(CENTER, CENTER);
+    fill(214, 40, 40, alpha);
+    noStroke();
+    textStyle(BOLD);
+    textSize(15);
+
+    text(
+      message.text,
+      message.x,
+      message.y -
+        (900 - (message.until - millis())) * 0.025
+    );
+  });
 }
 
+/* PAUSE SCREEN */
 
-/* +1 AND -1 ANIMATIONS */
-function drawAnimations() {
-  let elapsed = millis() - animationStartTime;
+function drawPauseScreen() {
+  drawGameplayHUD(false);
+  drawPlayer();
 
-  if (plusOne && elapsed < 900) {
-    fill("#35a85b");
-    textFont("Fredoka");
-    textStyle(BOLD);
-    textSize(24);
-    text("+1", plusOneX, plusOneY - elapsed / 30);
+  fill(0, 0, 0, 150);
+  rect(0, 0, width, height);
 
-  } else {
-    plusOne = false;
-  }
+  drawPanel(55, 115, 290, 190);
 
-  if (minusOne && elapsed < 900) {
-    fill("#e53950");
-    textFont("Fredoka");
-    textStyle(BOLD);
-    textSize(24);
-    text("-1", minusOneX, minusOneY - elapsed / 30);
+  fill(COLORS.black);
+  noStroke();
+  textStyle(BOLD);
+  textSize(27);
 
-  } else {
-    minusOne = false;
-  }
+  text("PAUSED", 200, 155);
+
+  drawButton("RESUME", 105, 190, 190, 38);
+  drawButton("RESTART", 105, 240, 190, 38, false);
 }
-
 
 /* GAME OVER SCREEN */
+
 function drawGameOverScreen() {
-  fill(255, 245, 250);
+  drawHeader("ROUND COMPLETE");
+
+  drawPanel(35, 105, 330, 250);
+
+  fill(COLORS.black);
   noStroke();
-  rect(35, 45, 330, 315, 20);
-
-  drawBackButton();
-
-  fill("#d93670");
-  textFont("Fredoka");
   textStyle(BOLD);
-  textSize(35);
-  text("Game Over!", width / 2, 88);
+  textSize(26);
 
-  textFont("Quicksand");
-  textStyle(BOLD);
-  textSize(21);
-  fill("#754b5c");
-  text("Final Score: " + score, width / 2, 137);
+  text("GAME OVER", 200, 145);
 
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(18);
-  fill("#d93670");
-  text("PERSONAL BEST: " + highScore, width / 2, 175);
-
-  textFont("Quicksand");
-  textStyle(NORMAL);
-  textSize(15);
-  fill("#754b5c");
-
-  if (gameOverReason === "time") {
-    text("Time's up!", width / 2, 205);
-  } else {
-    text("You used all your lives!", width / 2, 205);
-  }
-
-  fill("#e85d8c");
-  rect(105, 230, 190, 42, 15);
-
-  fill("white");
-  textFont("Fredoka");
-  textStyle(BOLD);
-  textSize(18);
-  text("TRY AGAIN", width / 2, 251);
-
-  fill("#c77b9b");
-  rect(75, 285, 250, 42, 15);
-
-  fill("white");
   textSize(17);
-  text("CHANGE CHARACTER", width / 2, 306);
+  text("FINAL SCORE: " + score, 200, 190);
+
+  textSize(13);
+  text("PERSONAL BEST: " + highScore, 200, 220);
+
+  textStyle(NORMAL);
+  textSize(11);
+  fill(COLORS.gray);
+
+  text(
+    gameOverReason === "time"
+      ? "Time is up!"
+      : "You ran out of lives.",
+    200,
+    245
+  );
+
+  drawButton("PLAY AGAIN", 105, 270, 190, 36);
+
+  drawButton(
+    "CHANGE CHARACTER",
+    85,
+    315,
+    230,
+    32,
+    false
+  );
 }
 
+/* END GAME */
 
-/* SHARED MOUSE AND TOUCH CONTROLS */
-function handlePointerPress(pointerX, pointerY) {
-  if (millis() - lastPointerActionTime < 250) {
+function endGame(reason) {
+  gameOverReason = reason;
+  gameState = "gameover";
+  updateHighScore();
+}
+
+/* START AND RESTART */
+
+function beginGame() {
+  score = 0;
+  lives = STARTING_LIVES;
+  remainingTime = GAME_TIME_LIMIT;
+
+  fallingNotes = [];
+  floatingMessages = [];
+  comboStreak = 0;
+
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
+
+  setDifficulty();
+
+  player.x = width / 2;
+  player.y = height - 72;
+
+  gameState = "loading";
+  loadingStartedAt = millis();
+}
+
+function restartGame() {
+  beginGame();
+}
+
+/* MOUSE AND TOUCH CONTROLS */
+
+function handlePointerPress(x, y) {
+  if (
+    millis() - lastPointerActionTime < 180
+  ) {
     return;
   }
 
   lastPointerActionTime = millis();
 
-  // BACK BUTTON
   if (
-    isBackButtonVisible() &&
-    pointerX > 15 &&
-    pointerX < 87 &&
-    pointerY > 15 &&
-    pointerY < 45
+    [
+      "characterSelect",
+      "difficultySelect",
+      "instructions"
+    ].includes(gameState) &&
+    x < 95 &&
+    y < 48
   ) {
-    goBack();
+    if (gameState === "characterSelect") {
+      gameState = "start";
+    } else if (gameState === "difficultySelect") {
+      gameState = "characterSelect";
+    } else {
+      gameState = "difficultySelect";
+    }
+
     return;
   }
 
-  // HOME SCREEN
-  if (gameState === "start") {
-    if (
-      pointerX > 115 &&
-      pointerX < 285 &&
-      pointerY > 305 &&
-      pointerY < 348
-    ) {
-      gameState = "characterSelect";
-    }
-  }
+  if (
+    gameState === "start" &&
+    x > 115 && x < 285 &&
+    y > 350 && y < 386
+  ) {
+    gameState = "characterSelect";
 
-  // CHARACTER SELECTION
-  else if (gameState === "characterSelect") {
-    let cardY = 105;
+  } else if (gameState === "characterSelect") {
+    if (y > 112 && y < 302) {
+      if (x > 45 && x < 185) {
+        selectedCharacter = 0;
+      }
 
-    for (let i = 0; i < characterImages.length; i++) {
-      let cardX = 11 + i * 77;
-
-      if (
-        pointerX > cardX &&
-        pointerX < cardX + 70 &&
-        pointerY > cardY &&
-        pointerY < cardY + 195
-      ) {
-        selectedCharacter = i;
+      if (x > 215 && x < 355) {
+        selectedCharacter = 1;
       }
     }
 
     if (
-      pointerX > 115 &&
-      pointerX < 285 &&
-      pointerY > 325 &&
-      pointerY < 368
+      x > 115 && x < 285 &&
+      y > 330 && y < 370
     ) {
       gameState = "difficultySelect";
     }
-  }
 
-  // DIFFICULTY SELECTION
-  else if (gameState === "difficultySelect") {
-    if (pointerX > 65 && pointerX < 335) {
-      if (pointerY > 115 && pointerY < 175) {
+  } else if (gameState === "difficultySelect") {
+    if (x > 65 && x < 335) {
+      if (y > 115 && y < 173) {
         selectedDifficulty = "easy";
-
-      } else if (pointerY > 190 && pointerY < 250) {
+      } else if (y > 190 && y < 248) {
         selectedDifficulty = "medium";
-
-      } else if (pointerY > 265 && pointerY < 325) {
+      } else if (y > 265 && y < 323) {
         selectedDifficulty = "hard";
       }
     }
 
     if (
-      pointerX > 115 &&
-      pointerX < 285 &&
-      pointerY > 345 &&
-      pointerY < 383
+      x > 115 && x < 285 &&
+      y > 345 && y < 390
     ) {
       gameState = "instructions";
     }
-  }
 
-  // PRE-GAME INSTRUCTIONS
-  else if (gameState === "instructions") {
-    if (
-      pointerX > 105 &&
-      pointerX < 295 &&
-      pointerY > 320 &&
-      pointerY < 360
-    ) {
-      startGame();
-    }
-  }
+  } else if (
+    gameState === "instructions" &&
+    x > 105 && x < 295 &&
+    y > 310 && y < 350
+  ) {
+    beginGame();
 
-  // GAMEPLAY PAUSE BUTTON
-  else if (gameState === "playing") {
-    if (
-      pointerX > 320 &&
-      pointerX < 392 &&
-      pointerY > 8 &&
-      pointerY < 42
-    ) {
-      pauseGame();
-    }
-  }
+  } else if (
+    gameState === "playing" &&
+    x > 345 && y < 48
+  ) {
+    pauseGame();
 
-  // PAUSE MENU BUTTONS
-  else if (gameState === "paused") {
+  } else if (gameState === "paused") {
     if (
-      pointerX > 105 &&
-      pointerX < 295 &&
-      pointerY > 195 &&
-      pointerY < 240
+      x > 105 && x < 295 &&
+      y > 190 && y < 230
     ) {
       resumeGame();
-
     } else if (
-      pointerX > 105 &&
-      pointerX < 295 &&
-      pointerY > 250 &&
-      pointerY < 295
+      x > 105 && x < 295 &&
+      y > 240 && y < 280
     ) {
       restartGame();
     }
-  }
 
-  // GAME OVER BUTTONS
-  else if (gameState === "gameover") {
+  } else if (gameState === "gameover") {
     if (
-      pointerX > 105 &&
-      pointerX < 295 &&
-      pointerY > 230 &&
-      pointerY < 272
+      x > 105 && x < 295 &&
+      y > 270 && y < 310
     ) {
       restartGame();
-
     } else if (
-      pointerX > 75 &&
-      pointerX < 325 &&
-      pointerY > 285 &&
-      pointerY < 327
+      x > 85 && x < 315 &&
+      y > 315 && y < 350
     ) {
       gameState = "characterSelect";
     }
   }
 }
 
+/* PAUSE AND RESUME */
 
-/* DESKTOP MOUSE INPUT */
-function mousePressed() {
-  if (gameCanvas && gameCanvas.elt) {
-    gameCanvas.elt.focus();
+function pauseGame() {
+  if (gameState === "playing") {
+    gameState = "paused";
+    pausedAt = millis();
   }
+}
 
+function resumeGame() {
+  if (gameState === "paused") {
+    gameState = "playing";
+    lastTimerUpdate = millis();
+
+    nextSpawnAt += millis() - pausedAt;
+  }
+}
+
+/* MOUSE INPUT */
+
+function mousePressed() {
   handlePointerPress(mouseX, mouseY);
   return false;
 }
 
+/* TOUCH INPUT */
 
-/* MOBILE TOUCH INPUT */
 function touchStarted() {
-  if (touches.length === 0) {
-    return;
+  if (touches.length) {
+    handlePointerPress(
+      touches[0].x,
+      touches[0].y
+    );
+
+    if (
+      gameState === "playing" ||
+      gameState === "preparation"
+    ) {
+      touchTargetX = touches[0].x;
+    }
   }
 
-  let touchX = touches[0].x;
-  let touchY = touches[0].y;
-
-  // Ignore touches outside the canvas so the page can still scroll normally.
-  if (touchX < 0 || touchX > width || touchY < 0 || touchY > height) {
-    return;
-  }
-
-  // Buttons and menus use the same shared function as the mouse.
-  handlePointerPress(touchX, touchY);
-
-  // Start steering only if the game is actually running.
-  if (gameState === "playing" || gameState === "preparation") {
-    touchTargetX = touchX;
-  }
-
-  // Returning false stops the browser from also sending a fake mouse click.
   return false;
 }
-
 
 function touchMoved() {
-  // touchTargetX is only set when a drag began on the canvas during gameplay.
-  if (touchTargetX === null || touches.length === 0) {
-    return;
+  if (
+    touchTargetX !== null &&
+    touches.length
+  ) {
+    touchTargetX = touches[0].x;
+    return false;
   }
-
-  touchTargetX = touches[0].x;
-  return false;
 }
 
-
 function touchEnded() {
-  if (touches.length === 0) {
+  if (!touches.length) {
     touchTargetX = null;
   }
 }
 
+/* KEYBOARD INPUT */
 
-/* START GAME */
-function startGame() {
-  score = 0;
-  lives = 5;
-  affirmation = "";
-
-  plusOne = false;
-  minusOne = false;
-  comboBonus = false;
-
-  bookBonus = null;
-  bookBonusAnimation = false;
-  bookBonusMessage = "";
-
-  booksDroppedThisRound = 0;
-  maximumBookDrops = 2;
-
-  bookDropSchedule = [];
-  randomizedBookCoverIndexes = [];
-  gameStartTime = 0;
-
-  comboStreak = 0;
-
-  remainingTime = gameTimeLimit;
-  timerLastUpdate = 0;
-
-  gameOverReason = "lives";
-
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
-
-  applyDifficulty();
-
-  currentBackgroundMode = "day";
-  targetBackgroundMode = "day";
-  backgroundTransitioning = false;
-
-  lastFreshX = null;
-  lastRottenX = null;
-
-  resetFreshStrawberry();
-  resetRottenStrawberry();
-
-  catcher.x = width / 2;
-
-  gameState = "loading";
-  loadingStartTime = millis();
-
-  if (gameCanvas && gameCanvas.elt) {
-    gameCanvas.elt.focus();
+function keyPressed() {
+  if (
+    keyCode === LEFT_ARROW ||
+    key === "a" ||
+    key === "A"
+  ) {
+    movingLeft = true;
   }
-}
-
-
-/* RESTART GAME */
-function restartGame() {
-  startGame();
-}
-
-
-/* CREATE A BOOK */
-function spawnBookBonus() {
-  if (booksDroppedThisRound >= maximumBookDrops) {
-    return;
-  }
-
-  let coverIndex =
-    randomizedBookCoverIndexes[booksDroppedThisRound];
-
-  let selectedImage = bookCoverImages[coverIndex];
-
-  bookBonus = {
-    x: random(50, width - 50),
-    y: -45,
-    w: 72,
-    h: 90,
-    speed: random(2.0, 2.5),
-    image: selectedImage,
-    title: [
-      "Black, Brown and Beautiful",
-      "Glow Up",
-      "My Career Glow Up",
-      "I Am an Olympian"
-    ][coverIndex]
-  };
-
-  booksDroppedThisRound++;
-
-  console.log(
-    "Book spawned: " +
-    bookBonus.title +
-    ". Total books this round: " +
-    booksDroppedThisRound
-  );
 
   if (
-    !selectedImage ||
-    selectedImage.width <= 0 ||
-    selectedImage.height <= 0
+    keyCode === RIGHT_ARROW ||
+    key === "d" ||
+    key === "D"
   ) {
-    console.warn(
-      "The book cover image did not load: " +
-      bookCoverFiles[coverIndex]
-    );
+    movingRight = true;
   }
+
+  if (
+    (key === "p" ||
+      key === "P" ||
+      keyCode === ESCAPE) &&
+    gameState === "playing"
+  ) {
+    pauseGame();
+
+  } else if (
+    (key === "p" ||
+      key === "P" ||
+      keyCode === ESCAPE) &&
+    gameState === "paused"
+  ) {
+    resumeGame();
+  }
+
+  return false;
 }
 
-
-/* BOOK COVER BONUS DROP */
-function updateBookBonus() {
-  let elapsedGameTime = millis() - gameStartTime;
-
-  // Spawn a book only when its randomized time arrives.
+function keyReleased() {
   if (
-    bookBonus === null &&
-    booksDroppedThisRound < maximumBookDrops &&
-    elapsedGameTime >= bookDropSchedule[booksDroppedThisRound]
+    keyCode === LEFT_ARROW ||
+    key === "a" ||
+    key === "A"
   ) {
-    spawnBookBonus();
+    movingLeft = false;
   }
 
-  if (bookBonus === null) {
-    return;
-  }
-
-  // Move the book downward.
-  bookBonus.y += bookBonus.speed;
-
-  // Draw the actual PNG cover without a rectangle behind it.
   if (
-    bookBonus.image &&
-    bookBonus.image.width > 0 &&
-    bookBonus.image.height > 0
+    keyCode === RIGHT_ARROW ||
+    key === "d" ||
+    key === "D"
   ) {
-    drawFittedImage(
-      bookBonus.image,
-      bookBonus.x,
-      bookBonus.y,
-      bookBonus.w,
-      bookBonus.h
-    );
-
-  } else {
-    // Visible fallback only if the PNG could not load.
-    push();
-
-    rectMode(CENTER);
-    fill("#f7c9dc");
-    stroke("#d93670");
-    strokeWeight(2);
-
-    rect(
-      bookBonus.x,
-      bookBonus.y,
-      bookBonus.w,
-      bookBonus.h,
-      5
-    );
-
-    noStroke();
-    fill("#754b5c");
-    textFont("Fredoka");
-    textStyle(BOLD);
-    textSize(12);
-    text("BOOK", bookBonus.x, bookBonus.y);
-
-    pop();
+    movingRight = false;
   }
 
-  // Catching a book awards 10 points.
-  if (isColliding(catcher, bookBonus)) {
-    addPoints(10);
-
-    bookBonusAnimation = true;
-    bookBonusAnimationStartTime = millis();
-
-    bookBonusAnimationX = bookBonus.x;
-    bookBonusAnimationY = bookBonus.y;
-
-    bookBonusMessage = random([
-      "BOOK BONUS! +10",
-      "A PAGE-TURNING BONUS! +10",
-      "KNOWLEDGE IS POWER! +10",
-      "GLOW UP BONUS! +10"
-    ]);
-
-    bookBonus = null;
-    return;
-  }
-
-  // Remove books that fall offscreen.
-  if (bookBonus.y - bookBonus.h / 2 > height) {
-    bookBonus = null;
-  }
+  return false;
 }
 
-
-/* BOOK BONUS ANIMATION */
-function drawBookBonusAnimation() {
-  if (!bookBonusAnimation) {
-    return;
+function getComboMessage() {
+  if (score >= 100) {
+    return "Overcomer!";
+  } else if (score >= 75) {
+    return "Ultra Blessed!";
+  } else if (score >= 50) {
+    return "Super Blessed!";
+  } else if (score >= 25) {
+    return "Blessed!";
   }
 
-  let elapsed = millis() - bookBonusAnimationStartTime;
-
-  if (elapsed < 1100) {
-    fill("#a64ac9");
-    textFont("Fredoka");
-    textStyle(BOLD);
-    textSize(18);
-    text(
-      bookBonusMessage,
-      bookBonusAnimationX,
-      bookBonusAnimationY - elapsed / 24
-    );
-  } else {
-    bookBonusAnimation = false;
-  }
+  return "";
 }

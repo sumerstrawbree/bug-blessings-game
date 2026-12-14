@@ -1,19 +1,30 @@
-body {
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
   margin: 0;
   padding: 0;
-  background: #fff5f8;
+  min-height: 100%;
+  background: #f2f2f2;
+  color: #111111;
   display: flex;
   justify-content: center;
   align-items: center;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
   min-height: 100vh;
 }
 
 canvas {
   display: block;
-  box-sizing: border-box;
   width: min(100vw, 400px) !important;
   height: auto !important;
-  border: 2px solid #f3b5ca;
+  border: 2px solid #111111;
   border-radius: 12px;
+  background: #ffffff;
   touch-action: none;
 }

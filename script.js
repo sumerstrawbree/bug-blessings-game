@@ -21,8 +21,8 @@ const characterFiles = [
 ];
 
 const characterNames = [
-  "Character 1",
-  "Character 2"
+  "ORGAN PLAYER",
+  "TAMBOURINE PLAYER"
 ];
 
 const noteFiles = [
@@ -38,6 +38,23 @@ const noteNames = [
   "Quarter Note",
   "Two Quarter Notes"
 ];
+
+/* AUDIO FILES */
+
+const AUDIO_FILES = {
+  home: "audio/HomeScreen.mp3",
+  character: "audio/ChooseYourCharacter.mp3",
+  menu: "audio/Difficulty_DirectionsScreen.mp3",
+  gameplay: "audio/GamePlay.mp3",
+  effect: "audio/Effect.mp3",
+  coin: "audio/Coin.mp3"
+};
+
+let backgroundAudio = null;
+let effectAudio = null;
+let coinAudio = null;
+let currentAudioKey = null;
+let backgroundAudioPaused = false;
 
 let logoImage;
 let characterElements = [];
@@ -69,6 +86,15 @@ let lastTimerUpdate = 0;
 
 let comboStreak = 0;
 let floatingMessages = [];
+
+/* MILESTONE TRACKING */
+
+let milestonesShown = {
+  25: false,
+  50: false,
+  75: false,
+  100: false
+};
 
 let loadingStartedAt = 0;
 let preparationStartedAt = 0;
@@ -103,6 +129,7 @@ function setup() {
   imageMode(CENTER);
 
   loadHighScore();
+  setupAudio();
 
   // Create actual HTML image elements for animated GIFs.
   characterElements = characterFiles.map((file) => {
@@ -126,9 +153,181 @@ function setup() {
   });
 }
 
+/* AUDIO SETUP */
+
+function setupAudio() {
+  backgroundAudio = new Audio();
+  backgroundAudio.loop = true;
+  backgroundAudio.volume = 0.5;
+  backgroundAudio.preload = "auto";
+
+  effectAudio = new Audio(AUDIO_FILES.effect);
+  effectAudio.loop = false;
+  effectAudio.volume = 0.8;
+  effectAudio.preload = "auto";
+
+  coinAudio = new Audio(AUDIO_FILES.coin);
+  coinAudio.loop = false;
+  coinAudio.volume = 0.7;
+  coinAudio.preload = "auto";
+}
+
+/* BACKGROUND AUDIO CONTROL */
+
+function getAudioForGameState() {
+  if (gameState === "start") {
+    return {
+      key: "home",
+      file: AUDIO_FILES.home
+    };
+  }
+
+  if (gameState === "characterSelect") {
+    return {
+      key: "character",
+      file: AUDIO_FILES.character
+    };
+  }
+
+  if (
+    gameState === "difficultySelect" ||
+    gameState === "instructions"
+  ) {
+    return {
+      key: "menu",
+      file: AUDIO_FILES.menu
+    };
+  }
+
+  if (
+    gameState === "playing" ||
+    gameState === "paused"
+  ) {
+    return {
+      key: "gameplay",
+      file: AUDIO_FILES.gameplay
+    };
+  }
+
+  return null;
+}
+
+function syncBackgroundAudio() {
+  if (!backgroundAudio) {
+    return;
+  }
+
+  if (gameState === "paused") {
+    if (!backgroundAudio.paused) {
+      backgroundAudio.pause();
+      backgroundAudioPaused = true;
+    }
+
+    return;
+  }
+
+  const desiredAudio = getAudioForGameState();
+
+  if (!desiredAudio) {
+    if (currentAudioKey !== null) {
+      backgroundAudio.pause();
+
+      try {
+        backgroundAudio.currentTime = 0;
+      } catch (error) {
+        // Audio may not have loaded yet.
+      }
+
+      currentAudioKey = null;
+      backgroundAudioPaused = false;
+    }
+
+    return;
+  }
+
+  if (currentAudioKey !== desiredAudio.key) {
+    backgroundAudio.pause();
+
+    backgroundAudio.src = desiredAudio.file;
+    backgroundAudio.loop = true;
+
+    try {
+      backgroundAudio.currentTime = 0;
+    } catch (error) {
+      // Audio may not have loaded yet.
+    }
+
+    currentAudioKey = desiredAudio.key;
+    backgroundAudioPaused = false;
+  }
+
+  if (
+    backgroundAudio.paused ||
+    backgroundAudioPaused
+  ) {
+    const playPromise = backgroundAudio.play();
+
+    backgroundAudioPaused = false;
+
+    if (playPromise !== undefined) {
+      playPromise.catch((error) => {
+        console.log("Background audio could not start yet.", error);
+      });
+    }
+  }
+}
+
+/* SOUND EFFECTS */
+
+function playMilestoneEffect() {
+  if (!effectAudio) {
+    return;
+  }
+
+  effectAudio.pause();
+
+  try {
+    effectAudio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
+
+  const playPromise = effectAudio.play();
+
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Effect audio could not play.", error);
+    });
+  }
+}
+
+function playCoinSound() {
+  if (!coinAudio) {
+    return;
+  }
+
+  coinAudio.pause();
+
+  try {
+    coinAudio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
+
+  const playPromise = coinAudio.play();
+
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Coin audio could not play.", error);
+    });
+  }
+}
+
 /* MAIN DRAW LOOP */
 
 function draw() {
+  syncBackgroundAudio();
+
   background(
     gameState === "start"
       ? COLORS.black
@@ -182,6 +381,30 @@ function updateHighScore() {
       /* Local storage is optional. */
     }
   }
+}
+
+/* COMBO MESSAGES */
+
+function checkMilestoneMessage() {
+  const milestones = [
+    { score: 100, message: "Overcomer!" },
+    { score: 75, message: "Ultra Blessed!" },
+    { score: 50, message: "Super Blessed!" },
+    { score: 25, message: "Blessed!" }
+  ];
+
+  for (const milestone of milestones) {
+    if (
+      score >= milestone.score &&
+      !milestonesShown[milestone.score]
+    ) {
+      milestonesShown[milestone.score] = true;
+
+      return milestone.message;
+    }
+  }
+
+  return null;
 }
 
 /* UI ELEMENTS */
@@ -250,7 +473,6 @@ function drawBackButton() {
 function drawStartScreen() {
   background(COLORS.black);
 
-  // Company logo at the top.
   if (logoImage && logoImage.width > 0) {
     const maxWidth = 260;
     const maxHeight = 105;
@@ -269,10 +491,9 @@ function drawStartScreen() {
     );
   }
 
-  // Animated characters. No player-name labels.
   drawCharacterImage(0, 145, 225, 130, 150);
   drawCharacterImage(1, 255, 225, 130, 150);
-  // Personal best.
+
   noStroke();
   fill(COLORS.white);
   textStyle(NORMAL);
@@ -284,7 +505,6 @@ function drawStartScreen() {
     325
   );
 
-  // Start button.
   drawButton("START", 115, 350, 170, 36);
 }
 
@@ -302,11 +522,9 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
   const scaleX = canvasRect.width / width;
   const scaleY = canvasRect.height / height;
 
-  // Both original GIF files are 1500 x 1500.
   const originalWidth = 1500;
   const originalHeight = 1500;
 
-  // Uniform scaling preserves the original proportions.
   const imageScale = Math.min(
     maxW / originalWidth,
     maxH / originalHeight
@@ -752,6 +970,9 @@ function updateAndDrawNotes() {
     }
 
     if (isNoteCaught(note)) {
+      // Play the coin sound every time a note is caught.
+      playCoinSound();
+
       score += 1;
       comboStreak += 1;
 
@@ -762,17 +983,32 @@ function updateAndDrawNotes() {
         until: millis() + 650
       });
 
-      if (
-        comboStreak > 0 &&
-        comboStreak % 5 === 0
-      ) {
-        score += 5;
+      let earnedComboBonus = false;
 
+      if (comboStreak % 5 === 0) {
+        score += 5;
+        earnedComboBonus = true;
+      }
+
+      // Check whether a new milestone has been reached.
+      const milestoneMessage = checkMilestoneMessage();
+
+      if (milestoneMessage) {
+        floatingMessages.push({
+          text: milestoneMessage,
+          x: note.x,
+          y: note.y - 24,
+          until: millis() + 1200
+        });
+
+        playMilestoneEffect();
+
+      } else if (earnedComboBonus) {
         floatingMessages.push({
           text: "COMBO +5",
           x: note.x,
           y: note.y - 24,
-          until: millis() + 900
+          until: millis() + 1200
         });
       }
 
@@ -828,7 +1064,7 @@ function drawFloatingMessages() {
     const alpha = map(
       message.until - millis(),
       0,
-      900,
+      1200,
       0,
       255,
       true
@@ -843,7 +1079,7 @@ function drawFloatingMessages() {
       message.text,
       message.x,
       message.y -
-        (900 - (message.until - millis())) * 0.025
+        (1200 - (message.until - millis())) * 0.025
     );
   });
 }
@@ -932,6 +1168,14 @@ function beginGame() {
   fallingNotes = [];
   floatingMessages = [];
   comboStreak = 0;
+
+  // Reset milestone messages for the new round.
+  milestonesShown = {
+    25: false,
+    50: false,
+    75: false,
+    100: false
+  };
 
   movingLeft = false;
   movingRight = false;
@@ -1183,18 +1427,4 @@ function keyReleased() {
   }
 
   return false;
-}
-
-function getComboMessage() {
-  if (score >= 100) {
-    return "Overcomer!";
-  } else if (score >= 75) {
-    return "Ultra Blessed!";
-  } else if (score >= 50) {
-    return "Super Blessed!";
-  } else if (score >= 25) {
-    return "Blessed!";
-  }
-
-  return "";
 }

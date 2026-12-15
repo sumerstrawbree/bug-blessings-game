@@ -53,8 +53,10 @@ const AUDIO_FILES = {
 let backgroundAudio = null;
 let effectAudio = null;
 let coinAudio = null;
+
 let currentAudioKey = null;
 let backgroundAudioPaused = false;
+let audioUnlocked = false;
 
 let logoImage;
 let characterElements = [];
@@ -123,7 +125,6 @@ function setup() {
   gameCanvas = createCanvas(400, 400);
 
   gameCanvas.elt.setAttribute("tabindex", "0");
-  gameCanvas.elt.focus();
 
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
@@ -143,9 +144,12 @@ function setup() {
     img.style.pointerEvents = "none";
     img.style.zIndex = "10";
     img.style.objectFit = "contain";
-    img.style.display = "none";
+    img.style.display = "block";
+    img.style.visibility = "hidden";
     img.style.maxWidth = "none";
     img.style.maxHeight = "none";
+    img.style.margin = "0";
+    img.style.padding = "0";
 
     document.body.appendChild(img);
 
@@ -160,16 +164,67 @@ function setupAudio() {
   backgroundAudio.loop = true;
   backgroundAudio.volume = 0.5;
   backgroundAudio.preload = "auto";
+  backgroundAudio.playsInline = true;
 
   effectAudio = new Audio(AUDIO_FILES.effect);
   effectAudio.loop = false;
   effectAudio.volume = 0.8;
   effectAudio.preload = "auto";
+  effectAudio.playsInline = true;
 
   coinAudio = new Audio(AUDIO_FILES.coin);
   coinAudio.loop = false;
   coinAudio.volume = 0.7;
   coinAudio.preload = "auto";
+  coinAudio.playsInline = true;
+}
+
+/* MOBILE AUDIO UNLOCKING */
+
+function unlockAudio() {
+  if (audioUnlocked) {
+    return;
+  }
+
+  audioUnlocked = true;
+
+  // Unlock the sound effects during the player's first interaction.
+  unlockSoundEffect(effectAudio);
+  unlockSoundEffect(coinAudio);
+}
+
+function unlockSoundEffect(audio) {
+  if (!audio) {
+    return;
+  }
+
+  const originalVolume = audio.volume;
+
+  audio.volume = 0;
+  audio.currentTime = 0;
+
+  const playPromise = audio.play();
+
+  if (playPromise !== undefined) {
+    playPromise
+      .then(() => {
+        audio.pause();
+
+        try {
+          audio.currentTime = 0;
+        } catch (error) {
+          // Audio may not have loaded yet.
+        }
+
+        audio.volume = originalVolume;
+      })
+      .catch((error) => {
+        audio.volume = originalVolume;
+        console.log("Sound effect unlock will retry on interaction.", error);
+      });
+  } else {
+    audio.volume = originalVolume;
+  }
 }
 
 /* BACKGROUND AUDIO CONTROL */
@@ -271,7 +326,7 @@ function syncBackgroundAudio() {
 
     if (playPromise !== undefined) {
       playPromise.catch((error) => {
-        console.log("Background audio could not start yet.", error);
+        console.log("Background audio is waiting for user interaction.", error);
       });
     }
   }
@@ -296,7 +351,7 @@ function playMilestoneEffect() {
 
   if (playPromise !== undefined) {
     playPromise.catch((error) => {
-      console.log("Effect audio could not play.", error);
+      console.log("Milestone sound could not play.", error);
     });
   }
 }
@@ -318,7 +373,7 @@ function playCoinSound() {
 
   if (playPromise !== undefined) {
     playPromise.catch((error) => {
-      console.log("Coin audio could not play.", error);
+      console.log("Coin sound could not play.", error);
     });
   }
 }
@@ -513,7 +568,7 @@ function drawStartScreen() {
 function drawCharacterImage(index, x, y, maxW, maxH) {
   const img = characterElements[index];
 
-  if (!img) {
+  if (!img || !gameCanvas) {
     return;
   }
 
@@ -533,8 +588,6 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
   const imageWidth = originalWidth * imageScale;
   const imageHeight = originalHeight * imageScale;
 
-  img.style.display = "block";
-
   img.style.width =
     imageWidth * scaleX + "px";
 
@@ -550,11 +603,14 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
     canvasRect.top +
     (y - imageHeight / 2) * scaleY +
     "px";
+
+  // Keep the GIF loaded and animated instead of hiding it with display:none.
+  img.style.visibility = "visible";
 }
 
 function hideCharacterImages() {
   characterElements.forEach((img) => {
-    img.style.display = "none";
+    img.style.visibility = "hidden";
   });
 }
 
@@ -970,7 +1026,6 @@ function updateAndDrawNotes() {
     }
 
     if (isNoteCaught(note)) {
-      // Play the coin sound every time a note is caught.
       playCoinSound();
 
       score += 1;
@@ -990,7 +1045,6 @@ function updateAndDrawNotes() {
         earnedComboBonus = true;
       }
 
-      // Check whether a new milestone has been reached.
       const milestoneMessage = checkMilestoneMessage();
 
       if (milestoneMessage) {
@@ -1169,7 +1223,6 @@ function beginGame() {
   floatingMessages = [];
   comboStreak = 0;
 
-  // Reset milestone messages for the new round.
   milestonesShown = {
     25: false,
     50: false,
@@ -1330,13 +1383,21 @@ function resumeGame() {
 /* MOUSE INPUT */
 
 function mousePressed() {
+  unlockAudio();
+
   handlePointerPress(mouseX, mouseY);
+
+  // Start or change music during the user interaction.
+  syncBackgroundAudio();
+
   return false;
 }
 
 /* TOUCH INPUT */
 
 function touchStarted() {
+  unlockAudio();
+
   if (touches.length) {
     handlePointerPress(
       touches[0].x,
@@ -1350,6 +1411,9 @@ function touchStarted() {
       touchTargetX = touches[0].x;
     }
   }
+
+  // Start or change music during the user interaction.
+  syncBackgroundAudio();
 
   return false;
 }
@@ -1373,6 +1437,8 @@ function touchEnded() {
 /* KEYBOARD INPUT */
 
 function keyPressed() {
+  unlockAudio();
+
   if (
     keyCode === LEFT_ARROW ||
     key === "a" ||
@@ -1405,6 +1471,8 @@ function keyPressed() {
   ) {
     resumeGame();
   }
+
+  syncBackgroundAudio();
 
   return false;
 }

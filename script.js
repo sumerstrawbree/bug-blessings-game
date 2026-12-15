@@ -57,6 +57,7 @@ let coinAudio = null;
 let currentAudioKey = null;
 let backgroundAudioPaused = false;
 let audioUnlocked = false;
+let audioUnlocking = false;
 
 let BUGLogoImage;
 let characterElements = [];
@@ -126,21 +127,48 @@ function setup() {
 
   gameCanvas.elt.setAttribute("tabindex", "0");
 
+  gameCanvas.elt.addEventListener("pointerdown", () => {
+    gameCanvas.elt.focus();
+  });
+
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
 
   loadHighScore();
   setupAudio();
 
-  // Create actual HTML image elements for animated GIFs.
+  createCharacterImages();
+
+  // Register keyboard controls directly with the browser.
+  window.addEventListener(
+    "keydown",
+    handleKeyboardDown,
+    { passive: false }
+  );
+
+  window.addEventListener(
+    "keyup",
+    handleKeyboardUp,
+    { passive: false }
+  );
+
+  // Keep the game responsive when the phone or browser resizes.
+  window.addEventListener("resize", positionVisibleCharacters);
+  window.addEventListener("scroll", positionVisibleCharacters);
+}
+
+/* CREATE CHARACTER GIF ELEMENTS */
+
+function createCharacterImages() {
   characterElements = characterFiles.map((file) => {
     const img = document.createElement("img");
 
     img.src = file;
     img.alt = "Bless Up God Game character";
     img.draggable = false;
+    img.decoding = "async";
 
-    img.style.position = "fixed";
+    img.style.position = "absolute";
     img.style.pointerEvents = "none";
     img.style.zIndex = "10";
     img.style.objectFit = "contain";
@@ -150,6 +178,7 @@ function setup() {
     img.style.maxHeight = "none";
     img.style.margin = "0";
     img.style.padding = "0";
+    img.style.border = "0";
 
     document.body.appendChild(img);
 
@@ -177,54 +206,82 @@ function setupAudio() {
   coinAudio.volume = 0.7;
   coinAudio.preload = "auto";
   coinAudio.playsInline = true;
+
+  backgroundAudio.load();
+  effectAudio.load();
+  coinAudio.load();
 }
 
 /* MOBILE AUDIO UNLOCKING */
 
 function unlockAudio() {
-  if (audioUnlocked) {
+  if (audioUnlocked || audioUnlocking) {
     return;
   }
 
-  audioUnlocked = true;
+  audioUnlocking = true;
 
-  // Unlock the sound effects during the player's first interaction.
-  unlockSoundEffect(effectAudio);
-  unlockSoundEffect(coinAudio);
+  const sounds = [effectAudio, coinAudio];
+
+  Promise.all(
+    sounds.map((audio) => unlockSoundEffect(audio))
+  )
+    .then((results) => {
+      audioUnlocked = results.every(
+        (result) => result === true
+      );
+
+      audioUnlocking = false;
+    })
+    .catch(() => {
+      audioUnlocking = false;
+    });
 }
 
 function unlockSoundEffect(audio) {
-  if (!audio) {
-    return;
-  }
+  return new Promise((resolve) => {
+    if (!audio) {
+      resolve(false);
+      return;
+    }
 
-  const originalVolume = audio.volume;
+    const originalMuted = audio.muted;
 
-  audio.volume = 0;
-  audio.currentTime = 0;
+    audio.muted = true;
 
-  const playPromise = audio.play();
+    try {
+      audio.currentTime = 0;
+    } catch (error) {
+      // The audio may not have loaded yet.
+    }
 
-  if (playPromise !== undefined) {
-    playPromise
-      .then(() => {
-        audio.pause();
+    const playPromise = audio.play();
 
-        try {
-          audio.currentTime = 0;
-        } catch (error) {
-          // Audio may not have loaded yet.
-        }
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => {
+          audio.pause();
 
-        audio.volume = originalVolume;
-      })
-      .catch((error) => {
-        audio.volume = originalVolume;
-        console.log("Sound effect unlock will retry on interaction.", error);
-      });
-  } else {
-    audio.volume = originalVolume;
-  }
+          try {
+            audio.currentTime = 0;
+          } catch (error) {
+            // The audio may not have loaded yet.
+          }
+
+          audio.muted = originalMuted;
+
+          resolve(true);
+        })
+        .catch(() => {
+          audio.muted = originalMuted;
+          resolve(false);
+        });
+    } else {
+      audio.pause();
+      audio.muted = originalMuted;
+      resolve(true);
+    }
+  });
 }
 
 /* BACKGROUND AUDIO CONTROL */
@@ -326,7 +383,10 @@ function syncBackgroundAudio() {
 
     if (playPromise !== undefined) {
       playPromise.catch((error) => {
-        console.log("Background audio is waiting for user interaction.", error);
+        console.log(
+          "Background audio is waiting for user interaction.",
+          error
+        );
       });
     }
   }
@@ -381,6 +441,9 @@ function playCoinSound() {
 /* MAIN DRAW LOOP */
 
 function draw() {
+  syncCharacterVisibility();
+  positionVisibleCharacters();
+
   syncBackgroundAudio();
 
   background(
@@ -388,8 +451,6 @@ function draw() {
       ? COLORS.black
       : COLORS.white
   );
-
-  hideCharacterImages();
 
   if (gameState === "start") {
     drawStartScreen();
@@ -410,6 +471,32 @@ function draw() {
   } else if (gameState === "gameover") {
     drawGameOverScreen();
   }
+}
+
+/* CHARACTER VISIBILITY */
+
+function syncCharacterVisibility() {
+  let visibleCharacters = [];
+
+  if (
+    gameState === "start" ||
+    gameState === "characterSelect"
+  ) {
+    visibleCharacters = [0, 1];
+  } else if (
+    gameState === "preparation" ||
+    gameState === "playing" ||
+    gameState === "paused"
+  ) {
+    visibleCharacters = [selectedCharacter];
+  }
+
+  characterElements.forEach((img, index) => {
+    img.style.visibility =
+      visibleCharacters.includes(index)
+        ? "visible"
+        : "hidden";
+  });
 }
 
 /* HIGH SCORE */
@@ -577,16 +664,13 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
   const scaleX = canvasRect.width / width;
   const scaleY = canvasRect.height / height;
 
-  const originalWidth = 1500;
-  const originalHeight = 1500;
-
   const imageScale = Math.min(
-    maxW / originalWidth,
-    maxH / originalHeight
+    maxW / 1500,
+    maxH / 1500
   );
 
-  const imageWidth = originalWidth * imageScale;
-  const imageHeight = originalHeight * imageScale;
+  const imageWidth = 1500 * imageScale;
+  const imageHeight = 1500 * imageScale;
 
   img.style.width =
     imageWidth * scaleX + "px";
@@ -596,22 +680,26 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
 
   img.style.left =
     canvasRect.left +
+    window.scrollX +
     (x - imageWidth / 2) * scaleX +
     "px";
 
   img.style.top =
     canvasRect.top +
+    window.scrollY +
     (y - imageHeight / 2) * scaleY +
     "px";
 
-  // Keep the GIF loaded and animated instead of hiding it with display:none.
   img.style.visibility = "visible";
 }
 
-function hideCharacterImages() {
-  characterElements.forEach((img) => {
-    img.style.visibility = "hidden";
-  });
+function positionVisibleCharacters() {
+  if (!gameCanvas || !characterElements.length) {
+    return;
+  }
+
+  // Character positions are refreshed by drawCharacterImage()
+  // during the normal draw loop.
 }
 
 /* CHARACTER SELECTION */
@@ -891,8 +979,6 @@ function movePlayer() {
 /* NOTE SPAWNING */
 
 function spawnNote() {
-  // A note type can appear only once while that same type is still on screen.
-
   const activeTypes = fallingNotes.map(
     (note) => note.type
   );
@@ -1385,9 +1471,11 @@ function resumeGame() {
 function mousePressed() {
   unlockAudio();
 
-  handlePointerPress(mouseX, mouseY);
+  if (gameCanvas) {
+    gameCanvas.elt.focus();
+  }
 
-  // Start or change music during the user interaction.
+  handlePointerPress(mouseX, mouseY);
   syncBackgroundAudio();
 
   return false;
@@ -1397,6 +1485,10 @@ function mousePressed() {
 
 function touchStarted() {
   unlockAudio();
+
+  if (gameCanvas) {
+    gameCanvas.elt.focus();
+  }
 
   if (touches.length) {
     handlePointerPress(
@@ -1412,7 +1504,6 @@ function touchStarted() {
     }
   }
 
-  // Start or change music during the user interaction.
   syncBackgroundAudio();
 
   return false;
@@ -1434,65 +1525,60 @@ function touchEnded() {
   }
 }
 
-/* KEYBOARD INPUT */
+/* KEYBOARD CONTROLS */
 
-function keyPressed() {
-  unlockAudio();
-
+function handleKeyboardDown(event) {
   if (
-    keyCode === LEFT_ARROW ||
-    key === "a" ||
-    key === "A"
+    event.code === "ArrowLeft" ||
+    event.key.toLowerCase() === "a"
   ) {
+    event.preventDefault();
     movingLeft = true;
   }
 
   if (
-    keyCode === RIGHT_ARROW ||
-    key === "d" ||
-    key === "D"
+    event.code === "ArrowRight" ||
+    event.key.toLowerCase() === "d"
   ) {
+    event.preventDefault();
     movingRight = true;
   }
 
   if (
-    (key === "p" ||
-      key === "P" ||
-      keyCode === ESCAPE) &&
+    (event.key.toLowerCase() === "p" ||
+      event.key === "Escape") &&
     gameState === "playing"
   ) {
     pauseGame();
 
   } else if (
-    (key === "p" ||
-      key === "P" ||
-      keyCode === ESCAPE) &&
+    (event.key.toLowerCase() === "p" ||
+      event.key === "Escape") &&
     gameState === "paused"
   ) {
     resumeGame();
   }
-
-  syncBackgroundAudio();
-
-  return false;
 }
 
-function keyReleased() {
+function handleKeyboardUp(event) {
   if (
-    keyCode === LEFT_ARROW ||
-    key === "a" ||
-    key === "A"
+    event.code === "ArrowLeft" ||
+    event.key.toLowerCase() === "a"
   ) {
     movingLeft = false;
   }
 
   if (
-    keyCode === RIGHT_ARROW ||
-    key === "d" ||
-    key === "D"
+    event.code === "ArrowRight" ||
+    event.key.toLowerCase() === "d"
   ) {
     movingRight = false;
   }
-
-  return false;
 }
+
+/* RESET MOVEMENT WHEN WINDOW LOSES FOCUS */
+
+window.addEventListener("blur", () => {
+  movingLeft = false;
+  movingRight = false;
+});

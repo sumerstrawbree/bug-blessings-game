@@ -1402,7 +1402,7 @@ function collectPowerUp() {
   powerUpInventory += 1;
 
   floatingMessages.push({
-    text: "EXPLOSION STORED!",
+    text: "BLESSING CLAIMED!",
     x: powerUp.x,
     y: powerUp.y - 20,
     until: millis() + 1100
@@ -1455,7 +1455,7 @@ function drawPowerUpButton() {
   textSize(11);
 
   text(
-    "EXPLODE ×" + powerUpInventory,
+    "BLESSINGS ×" + powerUpInventory,
     buttonX + buttonW / 2,
     buttonY + buttonH / 2
   );

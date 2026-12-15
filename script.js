@@ -58,7 +58,7 @@ let currentAudioKey = null;
 let backgroundAudioPaused = false;
 let audioUnlocked = false;
 
-let logoImage;
+let BUGScriptImage;
 let characterElements = [];
 let noteImages = [];
 
@@ -112,7 +112,7 @@ let gameOverReason = "";
 /* PRELOAD */
 
 function preload() {
-  logoImage = loadImage("assets/BUGScript.png");
+  BUGScriptImage = loadImage("assets/BUGScript.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -528,21 +528,21 @@ function drawBackButton() {
 function drawStartScreen() {
   background(COLORS.black);
 
-  if (logoImage && logoImage.width > 0) {
+  if (BUGScriptImage && BUGScriptImage.width > 0) {
     const maxWidth = 260;
     const maxHeight = 105;
 
     const scale = Math.min(
-      maxWidth / logoImage.width,
-      maxHeight / logoImage.height
+      maxWidth / BUGScriptImage.width,
+      maxHeight / BUGScriptImage.height
     );
 
     image(
-      logoImage,
+      BUGScriptImage,
       200,
       90,
-      logoImage.width * scale,
-      logoImage.height * scale
+      BUGScriptImage.width * scale,
+      BUGScriptImage.height * scale
     );
   }
 

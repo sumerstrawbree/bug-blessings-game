@@ -44,11 +44,8 @@ const noteNames = [
 
 let HomeFadeImage;
 let introLoadingStartedAt = 0;
-let introPhase = "loading";
-let introFadeProgress = 0;
 
 const INTRO_LOADING_DURATION = 2400;
-const INTRO_FADE_DURATION = 1000;
 
 /* AUDIO FILES */
 
@@ -640,11 +637,6 @@ function syncCharacterVisibility() {
   ) {
     visibleCharacters = [0, 1];
   } else if (
-    gameState === "introLoading" &&
-    introPhase === "fade"
-  ) {
-    visibleCharacters = [0, 1];
-  } else if (
     gameState === "preparation" ||
     gameState === "playing" ||
     gameState === "paused"
@@ -657,6 +649,8 @@ function syncCharacterVisibility() {
       visibleCharacters.includes(index)
         ? "visible"
         : "hidden";
+
+    img.style.opacity = "1";
   });
 }
 

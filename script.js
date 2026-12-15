@@ -21,8 +21,8 @@ const characterFiles = [
 ];
 
 const characterNames = [
-  "ORGAN PLAYER",
-  "TAMBOURINE PLAYER"
+  "PLAYER 1",
+  "PLAYER 2"
 ];
 
 const noteFiles = [
@@ -617,7 +617,7 @@ function hideCharacterImages() {
 /* CHARACTER SELECTION */
 
 function drawCharacterSelectScreen() {
-  drawHeader("CHOOSE YOUR CHARACTER");
+  drawHeader("CHOOSE YOUR PLAYER");
   drawBackButton();
 
   const cardXs = [45, 215];
@@ -678,7 +678,7 @@ function drawCharacterSelectScreen() {
 /* DIFFICULTY SELECTION */
 
 function drawDifficultyScreen() {
-  drawHeader("CHOOSE YOUR DIFFICULTY");
+  drawHeader("DIFFICULTY");
   drawBackButton();
 
   const choices = [
@@ -726,13 +726,13 @@ function drawDifficultyScreen() {
     );
   });
 
-  drawButton("CONTINUE", 115, 345, 170, 38);
+  drawButton("NEXT", 115, 345, 170, 38);
 }
 
 /* INSTRUCTIONS */
 
 function drawInstructionsScreen() {
-  drawHeader("HOW TO PLAY");
+  drawHeader("DIRECTIONS");
   drawBackButton();
 
   drawPanel(28, 105, 344, 250);
@@ -743,7 +743,7 @@ function drawInstructionsScreen() {
   textSize(16);
 
   text(
-    "Collect the falling musical notes!",
+    "Collect the falling music notes!",
     200,
     145
   );
@@ -757,19 +757,19 @@ function drawInstructionsScreen() {
   text("Move with ← → or A / D.", 200, 264);
   text("On mobile, drag left or right.", 200, 286);
 
-  drawButton("LET'S PLAY", 105, 310, 190, 36);
+  drawButton("START", 105, 310, 190, 36);
 }
 
 /* LOADING SCREEN */
 
 function drawLoadingScreen() {
-  drawHeader("GETTING THE MUSIC READY");
+  drawHeader("GET READY");
 
   fill(COLORS.black);
   noStroke();
   textSize(15);
 
-  text("Loading your game...", 200, 185);
+  text("Loading...", 200, 185);
 
   const progress = constrain(
     (millis() - loadingStartedAt) / 1800,
@@ -1186,13 +1186,13 @@ function drawGameOverScreen() {
 
   text(
     gameOverReason === "time"
-      ? "Time is up!"
+      ? "Times up!"
       : "You ran out of lives.",
     200,
     245
   );
 
-  drawButton("PLAY AGAIN", 105, 270, 190, 36);
+  drawButton("RESTART", 105, 270, 190, 36);
 
   drawButton(
     "CHANGE CHARACTER",

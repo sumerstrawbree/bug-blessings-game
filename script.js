@@ -101,7 +101,13 @@ let milestonesShown = {
 
 let loadingStartedAt = 0;
 let preparationStartedAt = 0;
+let characterSelectionStartedAt = 0;
 let pausedAt = 0;
+
+const CHARACTER_SELECTION_DURATION = 10000;
+const GET_READY_DURATION = 1000;
+const COUNTDOWN_DURATION = 3000;
+const GO_DURATION = 500;
 
 let movingLeft = false;
 let movingRight = false;
@@ -139,7 +145,6 @@ function setup() {
 
   createCharacterImages();
 
-  // Register keyboard controls directly with the browser.
   window.addEventListener(
     "keydown",
     handleKeyboardDown,
@@ -152,7 +157,6 @@ function setup() {
     { passive: false }
   );
 
-  // Keep the game responsive when the phone or browser resizes.
   window.addEventListener("resize", positionVisibleCharacters);
   window.addEventListener("scroll", positionVisibleCharacters);
 }
@@ -607,7 +611,7 @@ function drawHeader(subtitle) {
 }
 
 function drawBackButton() {
-  drawButton("← BACK", 15, 14, 76, 30, false);
+  drawButton("← BACK", 15, 355, 76, 30, false);
 }
 
 /* HOME SCREEN */
@@ -704,9 +708,35 @@ function positionVisibleCharacters() {
 
 /* CHARACTER SELECTION */
 
+function openCharacterSelect() {
+  gameState = "characterSelect";
+  characterSelectionStartedAt = millis();
+}
+
 function drawCharacterSelectScreen() {
   drawHeader("CHOOSE YOUR PLAYER");
   drawBackButton();
+
+  const elapsed =
+    millis() - characterSelectionStartedAt;
+
+  const secondsLeft = max(
+    0,
+    ceil(
+      (CHARACTER_SELECTION_DURATION - elapsed) / 1000
+    )
+  );
+
+  fill(COLORS.red);
+  noStroke();
+  textStyle(BOLD);
+  textSize(11);
+
+  text(
+    "TIME TO CHOOSE: " + secondsLeft,
+    200,
+    98
+  );
 
   const cardXs = [45, 215];
 
@@ -761,6 +791,10 @@ function drawCharacterSelectScreen() {
   }
 
   drawButton("NEXT", 115, 330, 170, 38);
+
+  if (elapsed >= CHARACTER_SELECTION_DURATION) {
+    gameState = "difficultySelect";
+  }
 }
 
 /* DIFFICULTY SELECTION */
@@ -894,32 +928,57 @@ function drawPreparationScreen() {
   drawGameplayHUD(false);
   drawPlayer();
 
-  const countdown =
-    3 - floor(
-      (millis() - preparationStartedAt) / 1000
-    );
+  const elapsed =
+    millis() - preparationStartedAt;
 
-  fill(COLORS.red);
-  noStroke();
-  textStyle(BOLD);
-  textSize(38);
+  if (elapsed < GET_READY_DURATION) {
+    fill(COLORS.red);
+    noStroke();
+    textStyle(BOLD);
+    textSize(27);
 
-  text(
-    countdown > 0 ? countdown : "GO!",
-    200,
-    175
-  );
+    text("GET READY...", 200, 175);
+
+    return;
+  }
+
+  const countdownElapsed =
+    elapsed - GET_READY_DURATION;
+
+  if (countdownElapsed < COUNTDOWN_DURATION) {
+    const countdown =
+      3 - floor(countdownElapsed / 1000);
+
+    fill(COLORS.red);
+    noStroke();
+    textStyle(BOLD);
+    textSize(38);
+
+    text(countdown, 200, 175);
+
+    return;
+  }
 
   if (
-    millis() - preparationStartedAt >= 3000
+    countdownElapsed <
+    COUNTDOWN_DURATION + GO_DURATION
   ) {
-    gameState = "playing";
-    remainingTime = GAME_TIME_LIMIT;
-    lastTimerUpdate = millis();
-    nextSpawnAt = millis() + 400;
-    fallingNotes = [];
-    comboStreak = 0;
+    fill(COLORS.red);
+    noStroke();
+    textStyle(BOLD);
+    textSize(38);
+
+    text("GO!", 200, 175);
+
+    return;
   }
+
+  gameState = "playing";
+  remainingTime = GAME_TIME_LIMIT;
+  lastTimerUpdate = millis();
+  nextSpawnAt = millis() + 400;
+  fallingNotes = [];
+  comboStreak = 0;
 }
 
 /* DIFFICULTY SETTINGS */
@@ -1008,6 +1067,10 @@ function spawnNote() {
 function playGame() {
   updateTimer();
   movePlayer();
+
+  if (gameState !== "playing") {
+    return;
+  }
 
   if (millis() >= nextSpawnAt) {
     spawnNote();
@@ -1172,6 +1235,7 @@ function updateAndDrawNotes() {
 
       if (lives <= 0) {
         endGame("lives");
+        return;
       }
     }
   }
@@ -1295,6 +1359,11 @@ function drawGameOverScreen() {
 function endGame(reason) {
   gameOverReason = reason;
   gameState = "gameover";
+
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
+
   updateHighScore();
 }
 
@@ -1344,19 +1413,23 @@ function handlePointerPress(x, y) {
 
   lastPointerActionTime = millis();
 
+  /* BOTTOM-LEFT BACK BUTTON */
+
   if (
     [
       "characterSelect",
       "difficultySelect",
       "instructions"
     ].includes(gameState) &&
-    x < 95 &&
-    y < 48
+    x >= 15 &&
+    x <= 91 &&
+    y >= 355 &&
+    y <= 385
   ) {
     if (gameState === "characterSelect") {
       gameState = "start";
     } else if (gameState === "difficultySelect") {
-      gameState = "characterSelect";
+      openCharacterSelect();
     } else {
       gameState = "difficultySelect";
     }
@@ -1369,7 +1442,7 @@ function handlePointerPress(x, y) {
     x > 115 && x < 285 &&
     y > 350 && y < 386
   ) {
-    gameState = "characterSelect";
+    openCharacterSelect();
 
   } else if (gameState === "characterSelect") {
     if (y > 112 && y < 302) {
@@ -1443,7 +1516,7 @@ function handlePointerPress(x, y) {
       x > 85 && x < 315 &&
       y > 315 && y < 350
     ) {
-      gameState = "characterSelect";
+      openCharacterSelect();
     }
   }
 }
@@ -1454,6 +1527,10 @@ function pauseGame() {
   if (gameState === "playing") {
     gameState = "paused";
     pausedAt = millis();
+
+    movingLeft = false;
+    movingRight = false;
+    touchTargetX = null;
   }
 }
 
@@ -1528,9 +1605,11 @@ function touchEnded() {
 /* KEYBOARD CONTROLS */
 
 function handleKeyboardDown(event) {
+  const key = (event.key || "").toLowerCase();
+
   if (
     event.code === "ArrowLeft" ||
-    event.key.toLowerCase() === "a"
+    key === "a"
   ) {
     event.preventDefault();
     movingLeft = true;
@@ -1538,21 +1617,21 @@ function handleKeyboardDown(event) {
 
   if (
     event.code === "ArrowRight" ||
-    event.key.toLowerCase() === "d"
+    key === "d"
   ) {
     event.preventDefault();
     movingRight = true;
   }
 
   if (
-    (event.key.toLowerCase() === "p" ||
+    (key === "p" ||
       event.key === "Escape") &&
     gameState === "playing"
   ) {
     pauseGame();
 
   } else if (
-    (event.key.toLowerCase() === "p" ||
+    (key === "p" ||
       event.key === "Escape") &&
     gameState === "paused"
   ) {
@@ -1561,16 +1640,18 @@ function handleKeyboardDown(event) {
 }
 
 function handleKeyboardUp(event) {
+  const key = (event.key || "").toLowerCase();
+
   if (
     event.code === "ArrowLeft" ||
-    event.key.toLowerCase() === "a"
+    key === "a"
   ) {
     movingLeft = false;
   }
 
   if (
     event.code === "ArrowRight" ||
-    event.key.toLowerCase() === "d"
+    key === "d"
   ) {
     movingRight = false;
   }

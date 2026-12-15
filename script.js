@@ -1,10 +1,11 @@
 
 /* BLESS UP GOD GAME */
 
-const GAME_TITLE = "BLESS UP GOD GAME";
-const GAME_TIME_LIMIT = 90;
+const GAME_TITLE = "BLESS UP GOD";
+const GAME_TIME_LIMIT = 60;
 const STARTING_LIVES = 5;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
+const STAR_KEY = "blessUpGodGameTotalStars";
 
 const COLORS = {
   white: "#FFFFFF",
@@ -39,6 +40,16 @@ const noteNames = [
   "Two Quarter Notes"
 ];
 
+/* INTRO LOADING SCREEN */
+
+let HomeFadeImage;
+let introLoadingStartedAt = 0;
+let introPhase = "loading";
+let introFadeProgress = 0;
+
+const INTRO_LOADING_DURATION = 2400;
+const INTRO_FADE_DURATION = 1000;
+
 /* AUDIO FILES */
 
 const AUDIO_FILES = {
@@ -65,7 +76,7 @@ let noteImages = [];
 
 let selectedCharacter = 0;
 let selectedDifficulty = "easy";
-let gameState = "start";
+let gameState = "introLoading";
 let gameCanvas;
 
 let player = {
@@ -86,6 +97,11 @@ let lives = STARTING_LIVES;
 let highScore = 0;
 let remainingTime = GAME_TIME_LIMIT;
 let lastTimerUpdate = 0;
+
+/* STAR SYSTEM */
+
+let totalStars = 0;
+let earnedStars = 0;
 
 let comboStreak = 0;
 let floatingMessages = [];
@@ -120,6 +136,7 @@ let gameOverReason = "";
 
 function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
+  HomeFadeImage = loadImage("assets/HomeFade.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -140,7 +157,10 @@ function setup() {
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
 
+  introLoadingStartedAt = millis();
+
   loadHighScore();
+  loadTotalStars();
   setupAudio();
 
   createCharacterImages();
@@ -451,12 +471,14 @@ function draw() {
   syncBackgroundAudio();
 
   background(
-    gameState === "start"
+    gameState === "start" || gameState === "introLoading"
       ? COLORS.black
       : COLORS.white
   );
 
-  if (gameState === "start") {
+  if (gameState === "introLoading") {
+    drawIntroLoadingScreen();
+  } else if (gameState === "start") {
     drawStartScreen();
   } else if (gameState === "characterSelect") {
     drawCharacterSelectScreen();
@@ -477,6 +499,124 @@ function draw() {
   }
 }
 
+/* INTRO LOADING SCREEN */
+
+function drawIntroLoadingScreen() {
+  const elapsed = millis() - introLoadingStartedAt;
+
+  if (introPhase === "loading") {
+    if (
+      HomeFadeImage &&
+      HomeFadeImage.width > 0
+    ) {
+      image(
+        HomeFadeImage,
+        width / 2,
+        height / 2,
+        width,
+        height
+      );
+    } else {
+      background(COLORS.black);
+    }
+
+    const progress = constrain(
+      elapsed / INTRO_LOADING_DURATION,
+      0,
+      1
+    );
+
+    drawIntroLoadingBar(progress);
+
+    if (progress >= 1) {
+      introPhase = "fade";
+      introLoadingStartedAt = millis();
+    }
+
+    return;
+  }
+
+  const fadeElapsed = millis() - introLoadingStartedAt;
+
+  introFadeProgress = constrain(
+    fadeElapsed / INTRO_FADE_DURATION,
+    0,
+    1
+  );
+
+  drawStartScreen();
+
+  if (
+    HomeFadeImage &&
+    HomeFadeImage.width > 0 &&
+    introFadeProgress < 1
+  ) {
+    push();
+
+    tint(
+      255,
+      255 * (1 - introFadeProgress)
+    );
+
+    image(
+      HomeFadeImage,
+      width / 2,
+      height / 2,
+      width,
+      height
+    );
+
+    pop();
+  }
+
+  if (introFadeProgress >= 1) {
+    gameState = "start";
+    introPhase = "loading";
+    introFadeProgress = 0;
+  }
+}
+
+/* INTRO LOADING BAR */
+
+function drawIntroLoadingBar(progress) {
+  const barWidth = 240;
+  const barHeight = 12;
+  const barX = (width - barWidth) / 2;
+  const barY = 300;
+
+  noStroke();
+  fill(0, 0, 0, 110);
+  rect(
+    barX - 5,
+    barY - 5,
+    barWidth + 10,
+    barHeight + 10,
+    10
+  );
+
+  noFill();
+  stroke(COLORS.white);
+  strokeWeight(2);
+  rect(
+    barX,
+    barY,
+    barWidth,
+    barHeight,
+    8
+  );
+
+  noStroke();
+  fill(COLORS.red);
+
+  rect(
+    barX,
+    barY,
+    barWidth * progress,
+    barHeight,
+    8
+  );
+}
+
 /* CHARACTER VISIBILITY */
 
 function syncCharacterVisibility() {
@@ -485,6 +625,11 @@ function syncCharacterVisibility() {
   if (
     gameState === "start" ||
     gameState === "characterSelect"
+  ) {
+    visibleCharacters = [0, 1];
+  } else if (
+    gameState === "introLoading" &&
+    introPhase === "fade"
   ) {
     visibleCharacters = [0, 1];
   } else if (
@@ -527,6 +672,68 @@ function updateHighScore() {
       /* Local storage is optional. */
     }
   }
+}
+
+/* STAR SYSTEM */
+
+function loadTotalStars() {
+  try {
+    totalStars =
+      Number(localStorage.getItem(STAR_KEY)) || 0;
+  } catch (error) {
+    totalStars = 0;
+  }
+}
+
+function saveTotalStars() {
+  try {
+    localStorage.setItem(
+      STAR_KEY,
+      String(totalStars)
+    );
+  } catch (error) {
+    /* Local storage is optional. */
+  }
+}
+
+function calculateEarnedStars() {
+  if (score >= 100) {
+    return 3;
+  }
+
+  if (score >= 50) {
+    return 2;
+  }
+
+  if (score >= 25) {
+    return 1;
+  }
+
+  return 0;
+}
+
+function awardStars() {
+  earnedStars = calculateEarnedStars();
+
+  totalStars += earnedStars;
+
+  saveTotalStars();
+}
+
+function drawStarRating(starCount, x, y) {
+  textStyle(BOLD);
+  textSize(27);
+
+  fill(COLORS.red);
+
+  const stars = "★".repeat(starCount);
+  const emptyStars = "☆".repeat(3 - starCount);
+
+  text(
+    stars + emptyStars,
+    x,
+    y
+  );
 }
 
 /* COMBO MESSAGES */
@@ -589,6 +796,52 @@ function drawButton(
   text(label, x + w / 2, y + h / 2);
 }
 
+/* ICON BUTTONS */
+
+function drawIconButton(symbol, x, y, size) {
+  stroke(COLORS.black);
+  strokeWeight(1.5);
+  fill(COLORS.black);
+
+  rect(x, y, size, size, 12);
+
+  noStroke();
+  fill(COLORS.white);
+
+  textFont("Arial");
+  textStyle(BOLD);
+
+  if (symbol === "X") {
+    textSize(31);
+  } else if (symbol === "RESTART") {
+    textSize(34);
+  } else {
+    textSize(28);
+  }
+
+  text(
+    symbol === "X"
+      ? "×"
+      : symbol === "RESTART"
+        ? "↻"
+        : "▶",
+    x + size / 2,
+    y + size / 2 - 1
+  );
+}
+
+/* TOP-RIGHT PAUSE ICON */
+
+function drawPauseIcon() {
+  noStroke();
+  fill(COLORS.black);
+  rect(352, 5, 40, 38, 10);
+
+  fill(COLORS.white);
+  rect(364, 15, 5, 18, 2);
+  rect(375, 15, 5, 18, 2);
+}
+
 function drawHeader(subtitle) {
   fill(COLORS.black);
   noStroke();
@@ -643,12 +896,18 @@ function drawStartScreen() {
   noStroke();
   fill(COLORS.white);
   textStyle(NORMAL);
-  textSize(12);
+  textSize(11);
 
   text(
-    "PERSONAL BEST: " + highScore,
+    "BEST: " + highScore,
     200,
-    325
+    316
+  );
+
+  text(
+    "TOTAL STARS: " + totalStars,
+    200,
+    334
   );
 
   drawButton("START", 115, 350, 170, 36);
@@ -694,6 +953,15 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
     (y - imageHeight / 2) * scaleY +
     "px";
 
+  if (
+    gameState === "introLoading" &&
+    introPhase === "fade"
+  ) {
+    img.style.opacity = String(introFadeProgress);
+  } else {
+    img.style.opacity = "1";
+  }
+
   img.style.visibility = "visible";
 }
 
@@ -733,7 +1001,7 @@ function drawCharacterSelectScreen() {
   textSize(11);
 
   text(
-    "TIME TO CHOOSE: " + secondsLeft,
+    "TIME: " + secondsLeft,
     200,
     98
   );
@@ -1136,12 +1404,7 @@ function drawGameplayHUD(showPause) {
   );
 
   if (showPause) {
-    fill(COLORS.red);
-    rect(350, 29, 38, 14, 5);
-
-    fill(COLORS.white);
-    textSize(9);
-    text("PAUSE", 369, 36);
+    drawPauseIcon();
   }
 }
 
@@ -1306,11 +1569,12 @@ function drawPauseScreen() {
 
   text("PAUSED", 200, 155);
 
-  drawButton("RESUME", 105, 190, 190, 38);
-  drawButton("RESTART", 105, 240, 190, 38, false);
+  drawIconButton("X", 88, 215, 52);
+  drawIconButton("RESTART", 174, 215, 52);
+  drawIconButton("PLAY", 260, 215, 52);
 }
 
-/* GAME OVER SCREEN */
+/* GAME OVER / WELL DONE SCREEN */
 
 function drawGameOverScreen() {
   drawHeader("ROUND COMPLETE");
@@ -1320,36 +1584,56 @@ function drawGameOverScreen() {
   fill(COLORS.black);
   noStroke();
   textStyle(BOLD);
-  textSize(26);
+  textSize(gameOverReason === "time" ? 25 : 26);
 
-  text("GAME OVER", 200, 145);
+  text(
+    gameOverReason === "time"
+      ? "WELL DONE!"
+      : "GAME OVER",
+    200,
+    135
+  );
 
   textSize(17);
-  text("FINAL SCORE: " + score, 200, 190);
+  text("FINAL SCORE: " + score, 200, 170);
 
   textSize(13);
-  text("PERSONAL BEST: " + highScore, 200, 220);
+  text("Best: " + highScore, 200, 195);
+
+  textStyle(BOLD);
+  textSize(11);
+  fill(COLORS.gray);
+
+  text("STARS EARNED", 200, 220);
+
+  drawStarRating(earnedStars, 200, 245);
 
   textStyle(NORMAL);
   textSize(11);
   fill(COLORS.gray);
 
   text(
-    gameOverReason === "time"
-      ? "Times up!"
-      : "You ran out of lives.",
+    "TOTAL STARS: " + totalStars,
     200,
-    245
+    266
   );
 
-  drawButton("RESTART", 105, 270, 190, 36);
+  text(
+    gameOverReason === "time"
+      ? "You made it to the end!"
+      : "You ran out of lives.",
+    200,
+    282
+  );
+
+  drawButton("RESTART", 105, 295, 190, 30);
 
   drawButton(
-    "CHANGE CHARACTER",
+    "CHANGE PLAYER",
     85,
-    315,
+    328,
     230,
-    32,
+    25,
     false
   );
 }
@@ -1357,6 +1641,10 @@ function drawGameOverScreen() {
 /* END GAME */
 
 function endGame(reason) {
+  if (gameState !== "playing") {
+    return;
+  }
+
   gameOverReason = reason;
   gameState = "gameover";
 
@@ -1365,6 +1653,7 @@ function endGame(reason) {
   touchTargetX = null;
 
   updateHighScore();
+  awardStars();
 }
 
 /* START AND RESTART */
@@ -1373,6 +1662,7 @@ function beginGame() {
   score = 0;
   lives = STARTING_LIVES;
   remainingTime = GAME_TIME_LIMIT;
+  earnedStars = 0;
 
   fallingNotes = [];
   floatingMessages = [];
@@ -1400,6 +1690,22 @@ function beginGame() {
 
 function restartGame() {
   beginGame();
+}
+
+/* EXIT TO HOME SCREEN */
+
+function exitToHome() {
+  gameState = "start";
+
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
+
+  fallingNotes = [];
+  floatingMessages = [];
+  comboStreak = 0;
+
+  syncBackgroundAudio();
 }
 
 /* MOUSE AND TOUCH CONTROLS */
@@ -1489,32 +1795,41 @@ function handlePointerPress(x, y) {
 
   } else if (
     gameState === "playing" &&
-    x > 345 && y < 48
+    x >= 352 && x <= 392 &&
+    y >= 5 && y <= 43
   ) {
     pauseGame();
 
   } else if (gameState === "paused") {
+
     if (
-      x > 105 && x < 295 &&
-      y > 190 && y < 230
+      x >= 88 && x <= 140 &&
+      y >= 215 && y <= 267
     ) {
-      resumeGame();
+      exitToHome();
+
     } else if (
-      x > 105 && x < 295 &&
-      y > 240 && y < 280
+      x >= 174 && x <= 226 &&
+      y >= 215 && y <= 267
     ) {
       restartGame();
+
+    } else if (
+      x >= 260 && x <= 312 &&
+      y >= 215 && y <= 267
+    ) {
+      resumeGame();
     }
 
   } else if (gameState === "gameover") {
     if (
       x > 105 && x < 295 &&
-      y > 270 && y < 310
+      y > 295 && y < 325
     ) {
       restartGame();
     } else if (
       x > 85 && x < 315 &&
-      y > 315 && y < 350
+      y > 328 && y < 353
     ) {
       openCharacterSelect();
     }

@@ -1,4 +1,3 @@
-
 /* BLESS UP GOD GAME */
 
 const GAME_TITLE = "BLESS UP GOD";
@@ -513,60 +512,10 @@ function draw() {
 function drawIntroLoadingScreen() {
   const elapsed = millis() - introLoadingStartedAt;
 
-  if (introPhase === "loading") {
-    if (
-      HomeFadeImage &&
-      HomeFadeImage.width > 0
-    ) {
-      image(
-        HomeFadeImage,
-        width / 2,
-        height / 2,
-        width,
-        height
-      );
-    } else {
-      background(COLORS.black);
-    }
-
-    const progress = constrain(
-      elapsed / INTRO_LOADING_DURATION,
-      0,
-      1
-    );
-
-    drawIntroLoadingBar(progress);
-
-    if (progress >= 1) {
-      introPhase = "fade";
-      introLoadingStartedAt = millis();
-    }
-
-    return;
-  }
-
-  const fadeElapsed = millis() - introLoadingStartedAt;
-
-  introFadeProgress = constrain(
-    fadeElapsed / INTRO_FADE_DURATION,
-    0,
-    1
-  );
-
-  drawStartScreen();
-
   if (
     HomeFadeImage &&
-    HomeFadeImage.width > 0 &&
-    introFadeProgress < 1
+    HomeFadeImage.width > 0
   ) {
-    push();
-
-    tint(
-      255,
-      255 * (1 - introFadeProgress)
-    );
-
     image(
       HomeFadeImage,
       width / 2,
@@ -574,14 +523,20 @@ function drawIntroLoadingScreen() {
       width,
       height
     );
-
-    pop();
+  } else {
+    background(COLORS.black);
   }
 
-  if (introFadeProgress >= 1) {
+  const progress = constrain(
+    elapsed / INTRO_LOADING_DURATION,
+    0,
+    1
+  );
+
+  drawIntroLoadingBar(progress);
+
+  if (progress >= 1) {
     gameState = "start";
-    introPhase = "loading";
-    introFadeProgress = 0;
   }
 }
 
@@ -615,7 +570,7 @@ function drawIntroLoadingBar(progress) {
   );
 
   noStroke();
-  fill(COLORS.red);
+  fill(COLORS.white);
 
   rect(
     barX,
@@ -995,14 +950,7 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
     (y - imageHeight / 2) * scaleY +
     "px";
 
-  if (
-    gameState === "introLoading" &&
-    introPhase === "fade"
-  ) {
-    img.style.opacity = String(introFadeProgress);
-  } else {
-    img.style.opacity = "1";
-  }
+  img.style.opacity = "1";
 
   img.style.visibility = "visible";
 }

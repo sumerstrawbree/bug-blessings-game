@@ -112,7 +112,7 @@ let gameOverReason = "";
 /* PRELOAD */
 
 function preload() {
-  logoImage = loadImage("assets/logo.png");
+  logoImage = loadImage("assets/BUGScript.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));

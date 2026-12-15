@@ -3,7 +3,7 @@
 
 const GAME_TITLE = "BLESS UP GOD";
 const GAME_TIME_LIMIT = 60;
-const STARTING_LIVES = 5;
+const STARTING_LIVES = 3;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
 const STAR_KEY = "blessUpGodGameTotalStars";
 
@@ -102,6 +102,18 @@ let lastTimerUpdate = 0;
 
 let totalStars = 0;
 let earnedStars = 0;
+
+/* NOTE EXPLOSION POWER-UP */
+
+let powerUp = null;
+let powerUpInventory = 0;
+let nextPowerUpAt = 0;
+let explosionEffects = [];
+
+const POWER_UP_SPAWN_MIN = 9000;
+const POWER_UP_SPAWN_MAX = 14000;
+
+/* COMBO SYSTEM */
 
 let comboStreak = 0;
 let floatingMessages = [];
@@ -842,6 +854,26 @@ function drawPauseIcon() {
   rect(375, 15, 5, 18, 2);
 }
 
+/* THREE RED X LIFE INDICATORS */
+
+function drawLifeXs() {
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(23);
+  fill(COLORS.red);
+  noStroke();
+
+  for (let i = 0; i < STARTING_LIVES; i++) {
+    if (i < lives) {
+      text("×", 245 + i * 20, 19);
+    } else {
+      fill(110);
+      text("×", 245 + i * 20, 19);
+      fill(COLORS.red);
+    }
+  }
+}
+
 function drawHeader(subtitle) {
   fill(COLORS.black);
   noStroke();
@@ -863,8 +895,24 @@ function drawHeader(subtitle) {
   line(95, 82, 305, 82);
 }
 
+/* RED SQUARE BACK BUTTON */
+
 function drawBackButton() {
-  drawButton("← BACK", 15, 355, 76, 30, false);
+  noStroke();
+  fill(COLORS.red);
+  rect(15, 355, 38, 30, 5);
+
+  stroke(COLORS.white);
+  strokeWeight(3);
+  strokeCap(ROUND);
+  strokeJoin(ROUND);
+
+  line(37, 370, 24, 370);
+  line(24, 370, 30, 364);
+  line(24, 370, 30, 376);
+
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
 }
 
 /* HOME SCREEN */
@@ -1135,17 +1183,18 @@ function drawInstructionsScreen() {
   text(
     "Collect the falling music notes!",
     200,
-    145
+    135
   );
 
   textStyle(NORMAL);
-  textSize(13);
+  textSize(12);
 
-  text("Each note earns points.", 200, 183);
-  text("Miss a note and lose one life.", 200, 210);
-  text("Collect notes in a row to build a combo.", 200, 237);
-  text("Move with ← → or A / D.", 200, 264);
-  text("On mobile, drag left or right.", 200, 286);
+  text("Each note earns 1 point.", 200, 169);
+  text("Miss a note and lose one red X.", 200, 193);
+  text("Collect notes in a row to build a combo.", 200, 217);
+  text("Catch the power-up to save an explosion.", 200, 241);
+  text("Press E or tap EXPLODE to use it.", 200, 265);
+  text("Move with ← → or A / D.", 200, 289);
 
   drawButton("START", 105, 310, 190, 36);
 }
@@ -1245,7 +1294,12 @@ function drawPreparationScreen() {
   remainingTime = GAME_TIME_LIMIT;
   lastTimerUpdate = millis();
   nextSpawnAt = millis() + 400;
+  nextPowerUpAt = millis() + random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
+
   fallingNotes = [];
+  powerUp = null;
+  powerUpInventory = 0;
+  explosionEffects = [];
   comboStreak = 0;
 }
 
@@ -1330,6 +1384,261 @@ function spawnNote() {
   });
 }
 
+/* POWER-UP SPAWNING */
+
+function spawnPowerUp() {
+  if (powerUp !== null) {
+    return;
+  }
+
+  powerUp = {
+    x: random(35, width - 35),
+    y: -35,
+    size: 42,
+    speed: noteSpeed * 0.85
+  };
+}
+
+/* DRAW POWER-UP */
+
+function drawPowerUp() {
+  if (!powerUp) {
+    return;
+  }
+
+  push();
+
+  translate(powerUp.x, powerUp.y);
+
+  noStroke();
+  fill(COLORS.red);
+  circle(0, 0, powerUp.size);
+
+  stroke(COLORS.white);
+  strokeWeight(2);
+  noFill();
+
+  circle(0, 0, powerUp.size - 8);
+
+  noStroke();
+  fill(COLORS.white);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(21);
+
+  text("♪", 0, -2);
+
+  textSize(8);
+  text("BOOM", 0, 13);
+
+  pop();
+}
+
+/* POWER-UP COLLISION */
+
+function isPowerUpCaught() {
+  if (!powerUp) {
+    return false;
+  }
+
+  const playerLeft = player.x - 43;
+  const playerRight = player.x + 43;
+  const playerTop = player.y - 48;
+  const playerBottom = player.y + 48;
+
+  return (
+    powerUp.x + powerUp.size / 2 > playerLeft &&
+    powerUp.x - powerUp.size / 2 < playerRight &&
+    powerUp.y + powerUp.size / 2 > playerTop &&
+    powerUp.y - powerUp.size / 2 < playerBottom
+  );
+}
+
+/* COLLECT POWER-UP */
+
+function collectPowerUp() {
+  powerUpInventory += 1;
+
+  floatingMessages.push({
+    text: "EXPLOSION STORED!",
+    x: powerUp.x,
+    y: powerUp.y - 20,
+    until: millis() + 1100
+  });
+
+  playCoinSound();
+
+  powerUp = null;
+
+  nextPowerUpAt =
+    millis() +
+    random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
+}
+
+/* DRAW MOBILE POWER-UP BUTTON */
+
+function drawPowerUpButton() {
+  const buttonX = 292;
+  const buttonY = 350;
+  const buttonW = 98;
+  const buttonH = 38;
+
+  stroke(COLORS.black);
+  strokeWeight(1.5);
+
+  fill(
+    powerUpInventory > 0
+      ? COLORS.red
+      : COLORS.lightGray
+  );
+
+  rect(
+    buttonX,
+    buttonY,
+    buttonW,
+    buttonH,
+    9
+  );
+
+  noStroke();
+
+  fill(
+    powerUpInventory > 0
+      ? COLORS.white
+      : COLORS.gray
+  );
+
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(11);
+
+  text(
+    "EXPLODE ×" + powerUpInventory,
+    buttonX + buttonW / 2,
+    buttonY + buttonH / 2
+  );
+}
+
+/* ACTIVATE NOTE EXPLOSION */
+
+function activateNoteExplosion() {
+  if (
+    gameState !== "playing" ||
+    powerUpInventory <= 0
+  ) {
+    return;
+  }
+
+  powerUpInventory -= 1;
+
+  let notesExploded = 0;
+
+  for (let i = fallingNotes.length - 1; i >= 0; i--) {
+    const note = fallingNotes[i];
+
+    score += 5;
+    notesExploded++;
+
+    explosionEffects.push({
+      x: note.x,
+      y: note.y,
+      startedAt: millis(),
+      duration: 450
+    });
+
+    floatingMessages.push({
+      text: "+5",
+      x: note.x,
+      y: note.y,
+      until: millis() + 900
+    });
+
+    fallingNotes.splice(i, 1);
+  }
+
+  if (notesExploded > 0) {
+    floatingMessages.push({
+      text: "MUSIC EXPLOSION!",
+      x: 200,
+      y: 125,
+      until: millis() + 1300
+    });
+
+    playMilestoneEffect();
+
+    updateHighScore();
+
+    const milestoneMessage = checkMilestoneMessage();
+
+    if (milestoneMessage) {
+      floatingMessages.push({
+        text: milestoneMessage,
+        x: 200,
+        y: 155,
+        until: millis() + 1400
+      });
+    }
+  } else {
+    floatingMessages.push({
+      text: "NO NOTES TO EXPLODE!",
+      x: 200,
+      y: 125,
+      until: millis() + 900
+    });
+  }
+}
+
+/* DRAW EXPLOSION EFFECTS */
+
+function drawExplosionEffects() {
+  explosionEffects = explosionEffects.filter(
+    (effect) =>
+      millis() - effect.startedAt < effect.duration
+  );
+
+  explosionEffects.forEach((effect) => {
+    const progress = constrain(
+      (millis() - effect.startedAt) / effect.duration,
+      0,
+      1
+    );
+
+    const radius = 12 + progress * 35;
+    const alpha = 255 * (1 - progress);
+
+    push();
+
+    noFill();
+    stroke(214, 40, 40, alpha);
+    strokeWeight(4 - progress * 2);
+
+    circle(
+      effect.x,
+      effect.y,
+      radius * 2
+    );
+
+    stroke(214, 40, 40, alpha * 0.7);
+    strokeWeight(2);
+
+    line(
+      effect.x - radius,
+      effect.y,
+      effect.x + radius,
+      effect.y
+    );
+
+    line(
+      effect.x,
+      effect.y - radius,
+      effect.x,
+      effect.y + radius
+    );
+
+    pop();
+  });
+}
+
 /* MAIN GAMEPLAY */
 
 function playGame() {
@@ -1348,10 +1657,22 @@ function playGame() {
       spawnInterval * random(0.8, 1.2);
   }
 
+  if (
+    powerUp === null &&
+    millis() >= nextPowerUpAt
+  ) {
+    spawnPowerUp();
+  }
+
   drawGameplayHUD(true);
+
   updateAndDrawNotes();
+  updateAndDrawPowerUp();
+
+  drawExplosionEffects();
   drawPlayer();
   drawFloatingMessages();
+  drawPowerUpButton();
 }
 
 /* TIMER */
@@ -1385,7 +1706,8 @@ function drawGameplayHUD(showPause) {
   textSize(14);
 
   text("SCORE " + score, 65, 18);
-  text("LIVES " + "♥".repeat(lives), 200, 18);
+
+  drawLifeXs();
 
   const secs = ceil(remainingTime);
 
@@ -1501,6 +1823,34 @@ function updateAndDrawNotes() {
         return;
       }
     }
+  }
+}
+
+/* POWER-UP MOVEMENT AND COLLISION */
+
+function updateAndDrawPowerUp() {
+  if (!powerUp) {
+    return;
+  }
+
+  powerUp.y += powerUp.speed;
+
+  drawPowerUp();
+
+  if (isPowerUpCaught()) {
+    collectPowerUp();
+    return;
+  }
+
+  if (
+    powerUp &&
+    powerUp.y - powerUp.size / 2 > height
+  ) {
+    powerUp = null;
+
+    nextPowerUpAt =
+      millis() +
+      random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
   }
 }
 
@@ -1666,6 +2016,12 @@ function beginGame() {
 
   fallingNotes = [];
   floatingMessages = [];
+  explosionEffects = [];
+
+  powerUp = null;
+  powerUpInventory = 0;
+  nextPowerUpAt = 0;
+
   comboStreak = 0;
 
   milestonesShown = {
@@ -1703,6 +2059,11 @@ function exitToHome() {
 
   fallingNotes = [];
   floatingMessages = [];
+  explosionEffects = [];
+
+  powerUp = null;
+  powerUpInventory = 0;
+
   comboStreak = 0;
 
   syncBackgroundAudio();
@@ -1728,7 +2089,7 @@ function handlePointerPress(x, y) {
       "instructions"
     ].includes(gameState) &&
     x >= 15 &&
-    x <= 91 &&
+    x <= 53 &&
     y >= 355 &&
     y <= 385
   ) {
@@ -1740,6 +2101,19 @@ function handlePointerPress(x, y) {
       gameState = "difficultySelect";
     }
 
+    return;
+  }
+
+  /* MOBILE POWER-UP BUTTON */
+
+  if (
+    gameState === "playing" &&
+    x >= 292 &&
+    x <= 390 &&
+    y >= 350 &&
+    y <= 388
+  ) {
+    activateNoteExplosion();
     return;
   }
 
@@ -1855,6 +2229,10 @@ function resumeGame() {
     lastTimerUpdate = millis();
 
     nextSpawnAt += millis() - pausedAt;
+
+    if (nextPowerUpAt > 0) {
+      nextPowerUpAt += millis() - pausedAt;
+    }
   }
 }
 
@@ -1936,6 +2314,14 @@ function handleKeyboardDown(event) {
   ) {
     event.preventDefault();
     movingRight = true;
+  }
+
+  if (
+    key === "e" &&
+    gameState === "playing"
+  ) {
+    event.preventDefault();
+    activateNoteExplosion();
   }
 
   if (

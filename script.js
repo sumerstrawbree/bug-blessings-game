@@ -1,10 +1,9 @@
+
 /* BLESS UP GOD GAME */
 
 const GAME_TITLE = "BLESS UP GOD";
-const GAME_TIME_LIMIT = 60;
 const STARTING_LIVES = 3;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
-const STAR_KEY = "blessUpGodGameTotalStars";
 
 const COLORS = {
   white: "#FFFFFF",
@@ -32,21 +31,22 @@ const noteFiles = [
   "assets/2QuarterNote.png"
 ];
 
-const noteNames = [
-  "16th Note",
-  "8th Note",
-  "Quarter Note",
-  "Two Quarter Notes"
-];
-
-/* INTRO LOADING SCREEN */
+/* ASSETS */
 
 let HomeFadeImage;
-let introLoadingStartedAt = 0;
+let BUGLogoImage;
+let BrownPrayHandsImage;
+let BoulderImage;
 
+let characterElements = [];
+let noteImages = [];
+
+/* INTRO LOADING */
+
+let introLoadingStartedAt = 0;
 const INTRO_LOADING_DURATION = 2400;
 
-/* AUDIO FILES */
+/* AUDIO */
 
 const AUDIO_FILES = {
   home: "audio/HomeScreen.mp3",
@@ -66,9 +66,7 @@ let backgroundAudioPaused = false;
 let audioUnlocked = false;
 let audioUnlocking = false;
 
-let BUGLogoImage;
-let characterElements = [];
-let noteImages = [];
+/* GAME STATE */
 
 let selectedCharacter = 0;
 let selectedDifficulty = "easy";
@@ -83,31 +81,23 @@ let player = {
   speed: 5
 };
 
+/* GAMEPLAY VARIABLES */
+
 let fallingNotes = [];
+let fallingBoulders = [];
+
 let spawnInterval = 1050;
 let noteSpeed = 2.5;
+let boulderSpawnInterval = 4500;
 let nextSpawnAt = 0;
+let nextBoulderSpawnAt = 0;
 
 let score = 0;
 let lives = STARTING_LIVES;
 let highScore = 0;
-let remainingTime = GAME_TIME_LIMIT;
+
+let remainingTime = 90;
 let lastTimerUpdate = 0;
-
-/* STAR SYSTEM */
-
-let totalStars = 0;
-let earnedStars = 0;
-
-/* NOTE EXPLOSION POWER-UP */
-
-let powerUp = null;
-let powerUpInventory = 0;
-let nextPowerUpAt = 0;
-let explosionEffects = [];
-
-const POWER_UP_SPAWN_MIN = 9000;
-const POWER_UP_SPAWN_MAX = 14000;
 
 /* COMBO SYSTEM */
 
@@ -123,12 +113,17 @@ let milestonesShown = {
   100: false
 };
 
+/* SCREEN TIMERS */
+
 let loadingStartedAt = 0;
 let preparationStartedAt = 0;
 let characterSelectionStartedAt = 0;
+let difficultySelectionStartedAt = 0;
 let pausedAt = 0;
 
 const CHARACTER_SELECTION_DURATION = 10000;
+const DIFFICULTY_SELECTION_DURATION = 5000;
+
 const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;
 const GO_DURATION = 500;
@@ -145,6 +140,9 @@ let gameOverReason = "";
 function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
   HomeFadeImage = loadImage("assets/HomeFade.png");
+
+  BrownPrayHandsImage = loadImage("assets/BrownPrayHands.png");
+  BoulderImage = loadImage("assets/Boulder.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -168,9 +166,7 @@ function setup() {
   introLoadingStartedAt = millis();
 
   loadHighScore();
-  loadTotalStars();
   setupAudio();
-
   createCharacterImages();
 
   window.addEventListener(
@@ -278,13 +274,12 @@ function unlockSoundEffect(audio) {
     }
 
     const originalMuted = audio.muted;
-
     audio.muted = true;
 
     try {
       audio.currentTime = 0;
     } catch (error) {
-      // The audio may not have loaded yet.
+      // Audio may not have loaded yet.
     }
 
     const playPromise = audio.play();
@@ -297,11 +292,10 @@ function unlockSoundEffect(audio) {
           try {
             audio.currentTime = 0;
           } catch (error) {
-            // The audio may not have loaded yet.
+            // Audio may not have loaded yet.
           }
 
           audio.muted = originalMuted;
-
           resolve(true);
         })
         .catch(() => {
@@ -333,10 +327,7 @@ function getAudioForGameState() {
     };
   }
 
-  if (
-    gameState === "difficultySelect" ||
-    gameState === "instructions"
-  ) {
+  if (gameState === "difficultySelect") {
     return {
       key: "menu",
       file: AUDIO_FILES.menu
@@ -475,7 +466,6 @@ function playCoinSound() {
 function draw() {
   syncCharacterVisibility();
   positionVisibleCharacters();
-
   syncBackgroundAudio();
 
   background(
@@ -492,8 +482,6 @@ function draw() {
     drawCharacterSelectScreen();
   } else if (gameState === "difficultySelect") {
     drawDifficultyScreen();
-  } else if (gameState === "instructions") {
-    drawInstructionsScreen();
   } else if (gameState === "loading") {
     drawLoadingScreen();
   } else if (gameState === "preparation") {
@@ -550,6 +538,7 @@ function drawIntroLoadingBar(progress) {
 
   noStroke();
   fill(0, 0, 0, 110);
+
   rect(
     barX - 5,
     barY - 5,
@@ -561,6 +550,7 @@ function drawIntroLoadingBar(progress) {
   noFill();
   stroke(COLORS.white);
   strokeWeight(2);
+
   rect(
     barX,
     barY,
@@ -630,74 +620,12 @@ function updateHighScore() {
         String(highScore)
       );
     } catch (error) {
-      /* Local storage is optional. */
+      // Local storage is optional.
     }
   }
 }
 
-/* STAR SYSTEM */
-
-function loadTotalStars() {
-  try {
-    totalStars =
-      Number(localStorage.getItem(STAR_KEY)) || 0;
-  } catch (error) {
-    totalStars = 0;
-  }
-}
-
-function saveTotalStars() {
-  try {
-    localStorage.setItem(
-      STAR_KEY,
-      String(totalStars)
-    );
-  } catch (error) {
-    /* Local storage is optional. */
-  }
-}
-
-function calculateEarnedStars() {
-  if (score >= 100) {
-    return 3;
-  }
-
-  if (score >= 50) {
-    return 2;
-  }
-
-  if (score >= 25) {
-    return 1;
-  }
-
-  return 0;
-}
-
-function awardStars() {
-  earnedStars = calculateEarnedStars();
-
-  totalStars += earnedStars;
-
-  saveTotalStars();
-}
-
-function drawStarRating(starCount, x, y) {
-  textStyle(BOLD);
-  textSize(27);
-
-  fill(COLORS.red);
-
-  const stars = "★".repeat(starCount);
-  const emptyStars = "☆".repeat(3 - starCount);
-
-  text(
-    stars + emptyStars,
-    x,
-    y
-  );
-}
-
-/* COMBO MESSAGES */
+/* MILESTONE MESSAGES */
 
 function checkMilestoneMessage() {
   const milestones = [
@@ -713,7 +641,6 @@ function checkMilestoneMessage() {
       !milestonesShown[milestone.score]
     ) {
       milestonesShown[milestone.score] = true;
-
       return milestone.message;
     }
   }
@@ -803,25 +730,41 @@ function drawPauseIcon() {
   rect(375, 15, 5, 18, 2);
 }
 
-/* THREE RED X LIFE INDICATORS */
+/* LIFE INDICATORS */
 
-function drawLifeXs() {
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(23);
-  fill(COLORS.red);
-  noStroke();
-
+function drawLifeIcons() {
   for (let i = 0; i < STARTING_LIVES; i++) {
-    if (i < lives) {
-      text("×", 245 + i * 20, 19);
+    const x = 245 + i * 20;
+    const y = 19;
+
+    if (BrownPrayHandsImage && BrownPrayHandsImage.width > 0) {
+      push();
+
+      if (i >= lives) {
+        tint(110, 110, 110, 110);
+      } else {
+        noTint();
+      }
+
+      image(
+        BrownPrayHandsImage,
+        x,
+        y,
+        18,
+        18
+      );
+
+      pop();
     } else {
-      fill(110);
-      text("×", 245 + i * 20, 19);
-      fill(COLORS.red);
+      noStroke();
+      fill(i < lives ? COLORS.red : 110);
+      textSize(18);
+      text("♥", x, y);
     }
   }
 }
+
+/* GAME HEADER */
 
 function drawHeader(subtitle) {
   fill(COLORS.black);
@@ -844,7 +787,7 @@ function drawHeader(subtitle) {
   line(95, 82, 305, 82);
 }
 
-/* RED SQUARE BACK BUTTON */
+/* BACK BUTTON */
 
 function drawBackButton() {
   noStroke();
@@ -892,19 +835,14 @@ function drawStartScreen() {
 
   noStroke();
   fill(COLORS.white);
-  textStyle(NORMAL);
-  textSize(11);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(16);
 
   text(
     "BEST: " + highScore,
     200,
     316
-  );
-
-  text(
-    "TOTAL STARS: " + totalStars,
-    200,
-    334
   );
 
   drawButton("START", 115, 350, 170, 36);
@@ -951,7 +889,6 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
     "px";
 
   img.style.opacity = "1";
-
   img.style.visibility = "visible";
 }
 
@@ -960,8 +897,7 @@ function positionVisibleCharacters() {
     return;
   }
 
-  // Character positions are refreshed by drawCharacterImage()
-  // during the normal draw loop.
+  // Positions are refreshed by drawCharacterImage().
 }
 
 /* CHARACTER SELECTION */
@@ -1051,30 +987,56 @@ function drawCharacterSelectScreen() {
   drawButton("NEXT", 115, 330, 170, 38);
 
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
-    gameState = "difficultySelect";
+    openDifficultySelect();
   }
 }
 
 /* DIFFICULTY SELECTION */
 
+function openDifficultySelect() {
+  gameState = "difficultySelect";
+  difficultySelectionStartedAt = millis();
+}
+
 function drawDifficultyScreen() {
   drawHeader("DIFFICULTY");
   drawBackButton();
 
+  const elapsed =
+    millis() - difficultySelectionStartedAt;
+
+  const secondsLeft = max(
+    0,
+    ceil(
+      (DIFFICULTY_SELECTION_DURATION - elapsed) / 1000
+    )
+  );
+
+  fill(COLORS.red);
+  noStroke();
+  textStyle(BOLD);
+  textSize(12);
+
+  text(
+    "CHOOSE IN: " + secondsLeft,
+    200,
+    98
+  );
+
   const choices = [
     {
       name: "EASY",
-      detail: "Slower notes",
+      detail: "90 seconds",
       y: 115
     },
     {
       name: "MEDIUM",
-      detail: "Moderate speed",
+      detail: "60 seconds",
       y: 190
     },
     {
       name: "HARD",
-      detail: "Faster notes",
+      detail: "45 seconds",
       y: 265
     }
   ];
@@ -1106,39 +1068,11 @@ function drawDifficultyScreen() {
     );
   });
 
-  drawButton("NEXT", 115, 345, 170, 38);
-}
+  drawButton("START", 115, 345, 170, 38);
 
-/* INSTRUCTIONS */
-
-function drawInstructionsScreen() {
-  drawHeader("DIRECTIONS");
-  drawBackButton();
-
-  drawPanel(28, 105, 344, 250);
-
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(16);
-
-  text(
-    "Collect the falling music notes!",
-    200,
-    135
-  );
-
-  textStyle(NORMAL);
-  textSize(12);
-
-  text("Each note earns 1 point.", 200, 169);
-  text("Miss a note and lose one red X.", 200, 193);
-  text("Collect notes in a row to build a combo.", 200, 217);
-  text("Catch the power-up to save an explosion.", 200, 241);
-  text("Press E or tap EXPLODE to use it.", 200, 265);
-  text("Move with ← → or A / D.", 200, 289);
-
-  drawButton("START", 105, 310, 190, 36);
+  if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
+    beginGame();
+  }
 }
 
 /* LOADING SCREEN */
@@ -1197,7 +1131,6 @@ function drawPreparationScreen() {
     textSize(27);
 
     text("GET READY...", 200, 175);
-
     return;
   }
 
@@ -1214,7 +1147,6 @@ function drawPreparationScreen() {
     textSize(38);
 
     text(countdown, 200, 175);
-
     return;
   }
 
@@ -1228,20 +1160,17 @@ function drawPreparationScreen() {
     textSize(38);
 
     text("GO!", 200, 175);
-
     return;
   }
 
   gameState = "playing";
-  remainingTime = GAME_TIME_LIMIT;
   lastTimerUpdate = millis();
+
   nextSpawnAt = millis() + 400;
-  nextPowerUpAt = millis() + random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
+  nextBoulderSpawnAt = millis() + 2500;
 
   fallingNotes = [];
-  powerUp = null;
-  powerUpInventory = 0;
-  explosionEffects = [];
+  fallingBoulders = [];
   comboStreak = 0;
 }
 
@@ -1249,16 +1178,22 @@ function drawPreparationScreen() {
 
 function setDifficulty() {
   if (selectedDifficulty === "easy") {
+    remainingTime = 90;
     noteSpeed = 2.4;
     spawnInterval = 1150;
+    boulderSpawnInterval = 5500;
     player.speed = 5;
   } else if (selectedDifficulty === "medium") {
+    remainingTime = 60;
     noteSpeed = 3.3;
     spawnInterval = 900;
+    boulderSpawnInterval = 4500;
     player.speed = 5.5;
   } else {
+    remainingTime = 45;
     noteSpeed = 4.2;
     spawnInterval = 720;
+    boulderSpawnInterval = 3500;
     player.speed = 6;
   }
 }
@@ -1326,259 +1261,92 @@ function spawnNote() {
   });
 }
 
-/* POWER-UP SPAWNING */
+/* BOULDER SPAWNING */
 
-function spawnPowerUp() {
-  if (powerUp !== null) {
-    return;
-  }
-
-  powerUp = {
-    x: random(35, width - 35),
-    y: -35,
-    size: 42,
-    speed: noteSpeed * 0.85
-  };
+function spawnBoulder() {
+  fallingBoulders.push({
+    x: random(30, width - 30),
+    y: -45,
+    size: 38,
+    speed: noteSpeed * random(0.9, 1.2)
+  });
 }
 
-/* DRAW POWER-UP */
+/* DRAW BOULDERS */
 
-function drawPowerUp() {
-  if (!powerUp) {
-    return;
+function drawBoulder(boulder) {
+  if (BoulderImage && BoulderImage.width > 0) {
+    image(
+      BoulderImage,
+      boulder.x,
+      boulder.y,
+      boulder.size,
+      boulder.size
+    );
+  } else {
+    fill(COLORS.gray);
+    noStroke();
+    circle(
+      boulder.x,
+      boulder.y,
+      boulder.size
+    );
   }
-
-  push();
-
-  translate(powerUp.x, powerUp.y);
-
-  noStroke();
-  fill(COLORS.red);
-  circle(0, 0, powerUp.size);
-
-  stroke(COLORS.white);
-  strokeWeight(2);
-  noFill();
-
-  circle(0, 0, powerUp.size - 8);
-
-  noStroke();
-  fill(COLORS.white);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(21);
-
-  text("♪", 0, -2);
-
-  textSize(8);
-  text("BOOM", 0, 13);
-
-  pop();
 }
 
-/* POWER-UP COLLISION */
+/* BOULDER COLLISION */
 
-function isPowerUpCaught() {
-  if (!powerUp) {
-    return false;
-  }
-
+function isBoulderCaught(boulder) {
   const playerLeft = player.x - 43;
   const playerRight = player.x + 43;
   const playerTop = player.y - 48;
   const playerBottom = player.y + 48;
 
   return (
-    powerUp.x + powerUp.size / 2 > playerLeft &&
-    powerUp.x - powerUp.size / 2 < playerRight &&
-    powerUp.y + powerUp.size / 2 > playerTop &&
-    powerUp.y - powerUp.size / 2 < playerBottom
+    boulder.x + boulder.size / 2 > playerLeft &&
+    boulder.x - boulder.size / 2 < playerRight &&
+    boulder.y + boulder.size / 2 > playerTop &&
+    boulder.y - boulder.size / 2 < playerBottom
   );
 }
 
-/* COLLECT POWER-UP */
+/* UPDATE BOULDERS */
 
-function collectPowerUp() {
-  powerUpInventory += 1;
-
-  floatingMessages.push({
-    text: "EXPLOSION STORED!",
-    x: powerUp.x,
-    y: powerUp.y - 20,
-    until: millis() + 1100
-  });
-
-  playCoinSound();
-
-  powerUp = null;
-
-  nextPowerUpAt =
-    millis() +
-    random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
-}
-
-/* DRAW MOBILE POWER-UP BUTTON */
-
-function drawPowerUpButton() {
-  const buttonX = 292;
-  const buttonY = 350;
-  const buttonW = 98;
-  const buttonH = 38;
-
-  stroke(COLORS.black);
-  strokeWeight(1.5);
-
-  fill(
-    powerUpInventory > 0
-      ? COLORS.red
-      : COLORS.lightGray
-  );
-
-  rect(
-    buttonX,
-    buttonY,
-    buttonW,
-    buttonH,
-    9
-  );
-
-  noStroke();
-
-  fill(
-    powerUpInventory > 0
-      ? COLORS.white
-      : COLORS.gray
-  );
-
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(11);
-
-  text(
-    "EXPLODE ×" + powerUpInventory,
-    buttonX + buttonW / 2,
-    buttonY + buttonH / 2
-  );
-}
-
-/* ACTIVATE NOTE EXPLOSION */
-
-function activateNoteExplosion() {
-  if (
-    gameState !== "playing" ||
-    powerUpInventory <= 0
+function updateAndDrawBoulders() {
+  for (
+    let i = fallingBoulders.length - 1;
+    i >= 0;
+    i--
   ) {
-    return;
-  }
+    const boulder = fallingBoulders[i];
 
-  powerUpInventory -= 1;
+    boulder.y += boulder.speed;
 
-  let notesExploded = 0;
+    drawBoulder(boulder);
 
-  for (let i = fallingNotes.length - 1; i >= 0; i--) {
-    const note = fallingNotes[i];
+    if (isBoulderCaught(boulder)) {
+      fallingBoulders.splice(i, 1);
 
-    score += 5;
-    notesExploded++;
+      lives -= 1;
+      comboStreak = 0;
 
-    explosionEffects.push({
-      x: note.x,
-      y: note.y,
-      startedAt: millis(),
-      duration: 450
-    });
-
-    floatingMessages.push({
-      text: "+5",
-      x: note.x,
-      y: note.y,
-      until: millis() + 900
-    });
-
-    fallingNotes.splice(i, 1);
-  }
-
-  if (notesExploded > 0) {
-    floatingMessages.push({
-      text: "MUSIC EXPLOSION!",
-      x: 200,
-      y: 125,
-      until: millis() + 1300
-    });
-
-    playMilestoneEffect();
-
-    updateHighScore();
-
-    const milestoneMessage = checkMilestoneMessage();
-
-    if (milestoneMessage) {
       floatingMessages.push({
-        text: milestoneMessage,
-        x: 200,
-        y: 155,
-        until: millis() + 1400
+        text: "BOULDER HIT!",
+        x: constrain(boulder.x, 50, 350),
+        y: 345,
+        until: millis() + 850
       });
+
+      if (lives <= 0) {
+        endGame("lives");
+        return;
+      }
+    } else if (
+      boulder.y - boulder.size / 2 > height
+    ) {
+      fallingBoulders.splice(i, 1);
     }
-  } else {
-    floatingMessages.push({
-      text: "NO NOTES TO EXPLODE!",
-      x: 200,
-      y: 125,
-      until: millis() + 900
-    });
   }
-}
-
-/* DRAW EXPLOSION EFFECTS */
-
-function drawExplosionEffects() {
-  explosionEffects = explosionEffects.filter(
-    (effect) =>
-      millis() - effect.startedAt < effect.duration
-  );
-
-  explosionEffects.forEach((effect) => {
-    const progress = constrain(
-      (millis() - effect.startedAt) / effect.duration,
-      0,
-      1
-    );
-
-    const radius = 12 + progress * 35;
-    const alpha = 255 * (1 - progress);
-
-    push();
-
-    noFill();
-    stroke(214, 40, 40, alpha);
-    strokeWeight(4 - progress * 2);
-
-    circle(
-      effect.x,
-      effect.y,
-      radius * 2
-    );
-
-    stroke(214, 40, 40, alpha * 0.7);
-    strokeWeight(2);
-
-    line(
-      effect.x - radius,
-      effect.y,
-      effect.x + radius,
-      effect.y
-    );
-
-    line(
-      effect.x,
-      effect.y - radius,
-      effect.x,
-      effect.y + radius
-    );
-
-    pop();
-  });
 }
 
 /* MAIN GAMEPLAY */
@@ -1599,22 +1367,30 @@ function playGame() {
       spawnInterval * random(0.8, 1.2);
   }
 
-  if (
-    powerUp === null &&
-    millis() >= nextPowerUpAt
-  ) {
-    spawnPowerUp();
+  if (millis() >= nextBoulderSpawnAt) {
+    spawnBoulder();
+
+    nextBoulderSpawnAt =
+      millis() +
+      boulderSpawnInterval * random(0.8, 1.2);
   }
 
   drawGameplayHUD(true);
 
   updateAndDrawNotes();
-  updateAndDrawPowerUp();
 
-  drawExplosionEffects();
+  if (gameState !== "playing") {
+    return;
+  }
+
+  updateAndDrawBoulders();
+
+  if (gameState !== "playing") {
+    return;
+  }
+
   drawPlayer();
   drawFloatingMessages();
-  drawPowerUpButton();
 }
 
 /* TIMER */
@@ -1645,11 +1421,11 @@ function drawGameplayHUD(showPause) {
 
   fill(COLORS.white);
   textStyle(BOLD);
-  textSize(14);
+  textSize(12);
 
-  text("SCORE " + score, 65, 18);
+  text("BLESSINGS WON: " + score, 83, 18);
 
-  drawLifeXs();
+  drawLifeIcons();
 
   const secs = ceil(remainingTime);
 
@@ -1658,6 +1434,8 @@ function drawGameplayHUD(showPause) {
       ? "#FF7777"
       : COLORS.white
   );
+
+  textSize(14);
 
   text(
     floor(secs / 60) +
@@ -1732,7 +1510,6 @@ function updateAndDrawNotes() {
         });
 
         playMilestoneEffect();
-
       } else if (earnedComboBonus) {
         floatingMessages.push({
           text: "COMBO +5",
@@ -1768,35 +1545,7 @@ function updateAndDrawNotes() {
   }
 }
 
-/* POWER-UP MOVEMENT AND COLLISION */
-
-function updateAndDrawPowerUp() {
-  if (!powerUp) {
-    return;
-  }
-
-  powerUp.y += powerUp.speed;
-
-  drawPowerUp();
-
-  if (isPowerUpCaught()) {
-    collectPowerUp();
-    return;
-  }
-
-  if (
-    powerUp &&
-    powerUp.y - powerUp.size / 2 > height
-  ) {
-    powerUp = null;
-
-    nextPowerUpAt =
-      millis() +
-      random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
-  }
-}
-
-/* COLLISION DETECTION */
+/* NOTE COLLISION DETECTION */
 
 function isNoteCaught(note) {
   const playerLeft = player.x - 43;
@@ -1866,7 +1615,7 @@ function drawPauseScreen() {
   drawIconButton("PLAY", 260, 215, 52);
 }
 
-/* GAME OVER / WELL DONE SCREEN */
+/* GAME OVER SCREEN */
 
 function drawGameOverScreen() {
   drawHeader("ROUND COMPLETE");
@@ -1886,46 +1635,32 @@ function drawGameOverScreen() {
     135
   );
 
-  textSize(17);
-  text("FINAL SCORE: " + score, 200, 170);
+  textSize(16);
+  text("BLESSINGS WON: " + score, 200, 175);
 
   textSize(13);
-  text("Best: " + highScore, 200, 195);
-
-  textStyle(BOLD);
-  textSize(11);
-  fill(COLORS.gray);
-
-  text("STARS EARNED", 200, 220);
-
-  drawStarRating(earnedStars, 200, 245);
+  text("Best: " + highScore, 200, 205);
 
   textStyle(NORMAL);
   textSize(11);
   fill(COLORS.gray);
 
   text(
-    "TOTAL STARS: " + totalStars,
-    200,
-    266
-  );
-
-  text(
     gameOverReason === "time"
       ? "You made it to the end!"
       : "You ran out of lives.",
     200,
-    282
+    235
   );
 
-  drawButton("RESTART", 105, 295, 190, 30);
+  drawButton("RESTART", 105, 270, 190, 32);
 
   drawButton(
     "CHANGE PLAYER",
     85,
-    328,
+    310,
     230,
-    25,
+    30,
     false
   );
 }
@@ -1945,7 +1680,6 @@ function endGame(reason) {
   touchTargetX = null;
 
   updateHighScore();
-  awardStars();
 }
 
 /* START AND RESTART */
@@ -1953,16 +1687,10 @@ function endGame(reason) {
 function beginGame() {
   score = 0;
   lives = STARTING_LIVES;
-  remainingTime = GAME_TIME_LIMIT;
-  earnedStars = 0;
 
   fallingNotes = [];
+  fallingBoulders = [];
   floatingMessages = [];
-  explosionEffects = [];
-
-  powerUp = null;
-  powerUpInventory = 0;
-  nextPowerUpAt = 0;
 
   comboStreak = 0;
 
@@ -2000,12 +1728,8 @@ function exitToHome() {
   touchTargetX = null;
 
   fallingNotes = [];
+  fallingBoulders = [];
   floatingMessages = [];
-  explosionEffects = [];
-
-  powerUp = null;
-  powerUpInventory = 0;
-
   comboStreak = 0;
 
   syncBackgroundAudio();
@@ -2022,13 +1746,12 @@ function handlePointerPress(x, y) {
 
   lastPointerActionTime = millis();
 
-  /* BOTTOM-LEFT BACK BUTTON */
+  /* BACK BUTTON */
 
   if (
     [
       "characterSelect",
-      "difficultySelect",
-      "instructions"
+      "difficultySelect"
     ].includes(gameState) &&
     x >= 15 &&
     x <= 53 &&
@@ -2039,23 +1762,8 @@ function handlePointerPress(x, y) {
       gameState = "start";
     } else if (gameState === "difficultySelect") {
       openCharacterSelect();
-    } else {
-      gameState = "difficultySelect";
     }
 
-    return;
-  }
-
-  /* MOBILE POWER-UP BUTTON */
-
-  if (
-    gameState === "playing" &&
-    x >= 292 &&
-    x <= 390 &&
-    y >= 350 &&
-    y <= 388
-  ) {
-    activateNoteExplosion();
     return;
   }
 
@@ -2081,7 +1789,7 @@ function handlePointerPress(x, y) {
       x > 115 && x < 285 &&
       y > 330 && y < 370
     ) {
-      gameState = "difficultySelect";
+      openDifficultySelect();
     }
 
   } else if (gameState === "difficultySelect") {
@@ -2099,15 +1807,8 @@ function handlePointerPress(x, y) {
       x > 115 && x < 285 &&
       y > 345 && y < 390
     ) {
-      gameState = "instructions";
+      beginGame();
     }
-
-  } else if (
-    gameState === "instructions" &&
-    x > 105 && x < 295 &&
-    y > 310 && y < 350
-  ) {
-    beginGame();
 
   } else if (
     gameState === "playing" &&
@@ -2117,7 +1818,6 @@ function handlePointerPress(x, y) {
     pauseGame();
 
   } else if (gameState === "paused") {
-
     if (
       x >= 88 && x <= 140 &&
       y >= 215 && y <= 267
@@ -2140,12 +1840,13 @@ function handlePointerPress(x, y) {
   } else if (gameState === "gameover") {
     if (
       x > 105 && x < 295 &&
-      y > 295 && y < 325
+      y > 270 && y < 302
     ) {
       restartGame();
+
     } else if (
       x > 85 && x < 315 &&
-      y > 328 && y < 353
+      y > 310 && y < 340
     ) {
       openCharacterSelect();
     }
@@ -2170,11 +1871,10 @@ function resumeGame() {
     gameState = "playing";
     lastTimerUpdate = millis();
 
-    nextSpawnAt += millis() - pausedAt;
+    const pauseDuration = millis() - pausedAt;
 
-    if (nextPowerUpAt > 0) {
-      nextPowerUpAt += millis() - pausedAt;
-    }
+    nextSpawnAt += pauseDuration;
+    nextBoulderSpawnAt += pauseDuration;
   }
 }
 
@@ -2259,14 +1959,6 @@ function handleKeyboardDown(event) {
   }
 
   if (
-    key === "e" &&
-    gameState === "playing"
-  ) {
-    event.preventDefault();
-    activateNoteExplosion();
-  }
-
-  if (
     (key === "p" ||
       event.key === "Escape") &&
     gameState === "playing"
@@ -2305,4 +1997,5 @@ function handleKeyboardUp(event) {
 window.addEventListener("blur", () => {
   movingLeft = false;
   movingRight = false;
+  touchTargetX = null;
 });

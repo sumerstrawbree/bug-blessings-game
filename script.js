@@ -907,7 +907,7 @@ function openCharacterSelect() {
 }
 
 function drawCharacterSelectScreen() {
-  drawHeader("CHOOSE YOUR PLAYER");
+  drawHeader("CHOOSE PLAYER");
   drawBackButton();
 
   const elapsed =

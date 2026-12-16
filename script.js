@@ -926,7 +926,7 @@ function drawCharacterSelectScreen() {
   textSize(11);
 
   text(
-    "TIME: " + secondsLeft,
+    "TIME LEFT: " + secondsLeft,
     200,
     98
   );
@@ -1017,7 +1017,7 @@ function drawDifficultyScreen() {
   textSize(12);
 
   text(
-    "CHOOSE IN: " + secondsLeft,
+    "TIME LEFT: " + secondsLeft,
     200,
     98
   );
@@ -1659,7 +1659,7 @@ function drawGameOverScreen() {
   text(
     gameOverReason === "time"
       ? "You made it to the end!"
-      : "You ran out of lives.",
+      : "You hit 3 boulders!",
     200,
     235
   );

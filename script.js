@@ -1,9 +1,10 @@
 /* BLESS UP GOD GAME */
 
 const GAME_TITLE = "BLESS UP GOD";
+const GAME_TIME_LIMIT = 60;
 const STARTING_LIVES = 3;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
-const DIFFICULTY_DURATIONS = { easy: 90, medium: 60, hard: 45 };
+const STAR_KEY = "blessUpGodGameTotalStars";
 
 const COLORS = {
   white: "#FFFFFF",
@@ -68,9 +69,6 @@ let audioUnlocking = false;
 let BUGLogoImage;
 let characterElements = [];
 let noteImages = [];
-let prayHandsImage;
-let boulderImage;
-let fallingBoulders = [];
 
 let selectedCharacter = 0;
 let selectedDifficulty = "easy";
@@ -89,13 +87,27 @@ let fallingNotes = [];
 let spawnInterval = 1050;
 let noteSpeed = 2.5;
 let nextSpawnAt = 0;
-let nextBoulderAt = 0;
 
 let score = 0;
 let lives = STARTING_LIVES;
 let highScore = 0;
-let remainingTime = DIFFICULTY_DURATIONS.easy;
+let remainingTime = GAME_TIME_LIMIT;
 let lastTimerUpdate = 0;
+
+/* STAR SYSTEM */
+
+let totalStars = 0;
+let earnedStars = 0;
+
+/* NOTE EXPLOSION POWER-UP */
+
+let powerUp = null;
+let powerUpInventory = 0;
+let nextPowerUpAt = 0;
+let explosionEffects = [];
+
+const POWER_UP_SPAWN_MIN = 9000;
+const POWER_UP_SPAWN_MAX = 14000;
 
 /* COMBO SYSTEM */
 
@@ -114,11 +126,9 @@ let milestonesShown = {
 let loadingStartedAt = 0;
 let preparationStartedAt = 0;
 let characterSelectionStartedAt = 0;
-let difficultySelectionStartedAt = 0;
 let pausedAt = 0;
 
 const CHARACTER_SELECTION_DURATION = 10000;
-const DIFFICULTY_SELECTION_DURATION = 5000;
 const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;
 const GO_DURATION = 500;
@@ -135,8 +145,6 @@ let gameOverReason = "";
 function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
   HomeFadeImage = loadImage("assets/HomeFade.png");
-  prayHandsImage = loadImage("assets/PrayHands.png");
-  boulderImage = loadImage("assets/Boulder.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -160,6 +168,7 @@ function setup() {
   introLoadingStartedAt = millis();
 
   loadHighScore();
+  loadTotalStars();
   setupAudio();
 
   createCharacterImages();
@@ -325,7 +334,8 @@ function getAudioForGameState() {
   }
 
   if (
-    gameState === "difficultySelect"
+    gameState === "difficultySelect" ||
+    gameState === "instructions"
   ) {
     return {
       key: "menu",
@@ -482,6 +492,8 @@ function draw() {
     drawCharacterSelectScreen();
   } else if (gameState === "difficultySelect") {
     drawDifficultyScreen();
+  } else if (gameState === "instructions") {
+    drawInstructionsScreen();
   } else if (gameState === "loading") {
     drawLoadingScreen();
   } else if (gameState === "preparation") {
@@ -498,96 +510,68 @@ function draw() {
 /* INTRO LOADING SCREEN */
 
 function drawIntroLoadingScreen() {
-    text(
-    "CHOOSE IN " + secondsLeft + " SECONDS",
-    200,
-    105
+  const elapsed = millis() - introLoadingStartedAt;
+
+  if (
+    HomeFadeImage &&
+    HomeFadeImage.width > 0
+  ) {
+    image(
+      HomeFadeImage,
+      width / 2,
+      height / 2,
+      width,
+      height
+    );
+  } else {
+    background(COLORS.black);
+  }
+
+  const progress = constrain(
+    elapsed / INTRO_LOADING_DURATION,
+    0,
+    1
   );
 
-  const options = [
-    { key: "easy", label: "EASY", duration: "1:30" },
-    { key: "medium", label: "MEDIUM", duration: "1:00" },
-    { key: "hard", label: "HARD", duration: "0:45" }
-  ];
+  drawIntroLoadingBar(progress);
 
-  const cardY = 135;
-  const cardW = 100;
-  const cardH = 105;
-  const gap = 12;
-  const totalW = cardW * 3 + gap * 2;
-  const startX = (width - totalW) / 2;
-
-  options.forEach((option, index) => {
-    const x = startX + index * (cardW + gap);
-
-    stroke(
-      selectedDifficulty === option.key
-        ? COLORS.red
-        : COLORS.black
-    );
-
-    strokeWeight(
-      selectedDifficulty === option.key ? 4 : 1.5
-    );
-
-    fill(
-      selectedDifficulty === option.key
-        ? COLORS.paleRed
-        : COLORS.white
-    );
-
-    rect(x, cardY, cardW, cardH, 12);
-
-    noStroke();
-    fill(COLORS.black);
-    textStyle(BOLD);
-    textSize(13);
-    text(option.label, x + cardW / 2, cardY + 32);
-
-    textStyle(NORMAL);
-    textSize(12);
-    text(option.duration, x + cardW / 2, cardY + 59);
-
-    if (selectedDifficulty === option.key) {
-      fill(COLORS.red);
-      textStyle(BOLD);
-      textSize(9);
-      text("SELECTED", x + cardW / 2, cardY + 84);
-    }
-  });
-
-  drawButton("START GAME", 105, 280, 190, 42);
-
-  if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
-    beginLoading();
+  if (progress >= 1) {
+    gameState = "start";
   }
 }
 
-/* START GAME LOADING */
+/* INTRO LOADING BAR */
 
-function beginLoading() {
-  gameState = "loading";
-  loadingStartedAt = millis();
-}
-
-/* LOADING SCREEN */
-
-function drawLoadingScreen() {
-  drawHeader("GETTING READY");
-
-  const elapsed = millis() - loadingStartedAt;
-  const progress = constrain(elapsed / 1800, 0, 1);
-
+function drawIntroLoadingBar(progress) {
   const barWidth = 240;
-  const barHeight = 14;
+  const barHeight = 12;
   const barX = (width - barWidth) / 2;
-  const barY = 210;
+  const barY = 300;
 
   noStroke();
-  fill(COLORS.lightGray);
-  rect(barX, barY, barWidth, barHeight, 8);
+  fill(0, 0, 0, 110);
+  rect(
+    barX - 5,
+    barY - 5,
+    barWidth + 10,
+    barHeight + 10,
+    10
+  );
 
-  fill(COLORS.red);
+  noFill();
+  stroke(COLORS.white);
+  strokeWeight(2);
+  rect(
+    barX,
+    barY,
+    barWidth,
+    barHeight,
+    8
+  );
+
+  noStroke();
+  fill(COLORS.white);
+
   rect(
     barX,
     barY,
@@ -595,883 +579,513 @@ function drawLoadingScreen() {
     barHeight,
     8
   );
+}
 
-  fill(COLORS.black);
-  textStyle(BOLD);
-  textSize(13);
-  text("LOADING...", 200, 245);
+/* CHARACTER VISIBILITY */
 
-  if (progress >= 1) {
-    startPreparation();
+function syncCharacterVisibility() {
+  let visibleCharacters = [];
+
+  if (
+    gameState === "start" ||
+    gameState === "characterSelect"
+  ) {
+    visibleCharacters = [0, 1];
+  } else if (
+    gameState === "preparation" ||
+    gameState === "playing" ||
+    gameState === "paused"
+  ) {
+    visibleCharacters = [selectedCharacter];
+  }
+
+  characterElements.forEach((img, index) => {
+    img.style.visibility =
+      visibleCharacters.includes(index)
+        ? "visible"
+        : "hidden";
+
+    img.style.opacity = "1";
+  });
+}
+
+/* HIGH SCORE */
+
+function loadHighScore() {
+  try {
+    highScore =
+      Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+  } catch (error) {
+    highScore = 0;
   }
 }
 
-/* PREPARATION SCREEN */
+function updateHighScore() {
+  if (score > highScore) {
+    highScore = score;
 
-function startPreparation() {
-  gameState = "preparation";
-  preparationStartedAt = millis();
-
-  player.x = width / 2;
-  player.y = 325;
-
-  fallingNotes = [];
-  fallingBoulders = [];
-  floatingMessages = [];
-
-  score = 0;
-  lives = STARTING_LIVES;
-  comboStreak = 0;
-
-  milestonesShown = {
-    25: false,
-    50: false,
-    75: false,
-    100: false
-  };
-
-  remainingTime = DIFFICULTY_DURATIONS[selectedDifficulty];
-  lastTimerUpdate = millis();
-
-  spawnInterval = 1050;
-  noteSpeed = 2.5;
-
-  nextSpawnAt = millis() + 800;
-  nextBoulderAt = millis() + 7000;
+    try {
+      localStorage.setItem(
+        HIGH_SCORE_KEY,
+        String(highScore)
+      );
+    } catch (error) {
+      /* Local storage is optional. */
+    }
+  }
 }
 
-function drawPreparationScreen() {
-  drawHeader("GET READY!");
+/* STAR SYSTEM */
 
-  const elapsed = millis() - preparationStartedAt;
+function loadTotalStars() {
+  try {
+    totalStars =
+      Number(localStorage.getItem(STAR_KEY)) || 0;
+  } catch (error) {
+    totalStars = 0;
+  }
+}
 
-  drawCharacterImage(
-    selectedCharacter,
-    200,
-    205,
-    130,
-    145
-  );
-
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(17);
-
-  if (elapsed < GET_READY_DURATION) {
-    text("GET READY", 200, 300);
-  } else if (
-    elapsed < GET_READY_DURATION + COUNTDOWN_DURATION
-  ) {
-    const countdown = 3 - floor(
-      (elapsed - GET_READY_DURATION) / 1000
+function saveTotalStars() {
+  try {
+    localStorage.setItem(
+      STAR_KEY,
+      String(totalStars)
     );
-
-    textSize(42);
-    text(countdown, 200, 300);
-  } else if (
-    elapsed < GET_READY_DURATION + COUNTDOWN_DURATION + GO_DURATION
-  ) {
-    fill(COLORS.red);
-    textSize(36);
-    text("GO!", 200, 300);
-  } else {
-    gameState = "playing";
-    lastTimerUpdate = millis();
+  } catch (error) {
+    /* Local storage is optional. */
   }
 }
 
-/* GAMEPLAY */
+function calculateEarnedStars() {
+  if (score >= 100) {
+    return 3;
+  }
 
-function playGame() {
-  background(COLORS.white);
+  if (score >= 50) {
+    return 2;
+  }
 
-  updateGameTimer();
-  updatePlayerMovement();
-  updateFallingNotes();
-  updateFallingBoulders();
-  updateFloatingMessages();
+  if (score >= 25) {
+    return 1;
+  }
 
-  drawGameBackground();
-  drawFallingNotes();
-  drawFallingBoulders();
-  drawPlayer();
-  drawFloatingMessages();
-  drawGameHUD();
-
-  checkGameOver();
+  return 0;
 }
 
-/* GAME BACKGROUND */
+function awardStars() {
+  earnedStars = calculateEarnedStars();
 
-function drawGameBackground() {
+  totalStars += earnedStars;
+
+  saveTotalStars();
+}
+
+function drawStarRating(starCount, x, y) {
+  textStyle(BOLD);
+  textSize(27);
+
+  fill(COLORS.red);
+
+  const stars = "★".repeat(starCount);
+  const emptyStars = "☆".repeat(3 - starCount);
+
+  text(
+    stars + emptyStars,
+    x,
+    y
+  );
+}
+
+/* COMBO MESSAGES */
+
+function checkMilestoneMessage() {
+  const milestones = [
+    { score: 100, message: "Overcomer!" },
+    { score: 75, message: "Ultra Blessed!" },
+    { score: 50, message: "Super Blessed!" },
+    { score: 25, message: "Blessed!" }
+  ];
+
+  for (const milestone of milestones) {
+    if (
+      score >= milestone.score &&
+      !milestonesShown[milestone.score]
+    ) {
+      milestonesShown[milestone.score] = true;
+
+      return milestone.message;
+    }
+  }
+
+  return null;
+}
+
+/* UI ELEMENTS */
+
+function drawPanel(x, y, w, h) {
   noStroke();
-  fill(COLORS.lightGray);
-  rect(0, 390, width, 10);
+  fill(COLORS.white);
+  rect(x, y, w, h, 18);
 
+  noFill();
   stroke(COLORS.black);
-  strokeWeight(1);
-  line(0, 390, width, 390);
+  strokeWeight(2);
+  rect(x, y, w, h, 18);
 }
 
-/* GAME TIMER */
+function drawButton(
+  label,
+  x,
+  y,
+  w,
+  h,
+  primary = true
+) {
+  stroke(COLORS.black);
+  strokeWeight(1.5);
 
-function updateGameTimer() {
-  const now = millis();
-  const elapsed = now - lastTimerUpdate;
+  fill(primary ? COLORS.red : COLORS.white);
+  rect(x, y, w, h, 12);
 
-  if (elapsed >= 1000) {
-    const secondsPassed = floor(elapsed / 1000);
+  noStroke();
+  fill(primary ? COLORS.white : COLORS.black);
 
-    remainingTime = max(
-      0,
-      remainingTime - secondsPassed
-    );
-
-    lastTimerUpdate += secondsPassed * 1000;
-  }
-
-  if (remainingTime <= 0) {
-    gameOverReason = "TIME'S UP!";
-    endGame();
-  }
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(16);
+  text(label, x + w / 2, y + h / 2);
 }
 
-/* PLAYER MOVEMENT */
+/* ICON BUTTONS */
 
-function updatePlayerMovement() {
-  if (movingLeft) {
-    player.x -= player.speed;
+function drawIconButton(symbol, x, y, size) {
+  stroke(COLORS.black);
+  strokeWeight(1.5);
+  fill(COLORS.black);
+
+  rect(x, y, size, size, 12);
+
+  noStroke();
+  fill(COLORS.white);
+
+  textFont("Arial");
+  textStyle(BOLD);
+
+  if (symbol === "X") {
+    textSize(31);
+  } else if (symbol === "RESTART") {
+    textSize(34);
+  } else {
+    textSize(28);
   }
 
-  if (movingRight) {
-    player.x += player.speed;
-  }
-
-  if (touchTargetX !== null) {
-    const difference = touchTargetX - player.x;
-
-    if (abs(difference) > 4) {
-      player.x += constrain(
-        difference,
-        -player.speed,
-        player.speed
-      );
-    } else {
-      touchTargetX = null;
-    }
-  }
-
-  player.x = constrain(
-    player.x,
-    player.width / 2,
-    width - player.width / 2
+  text(
+    symbol === "X"
+      ? "×"
+      : symbol === "RESTART"
+        ? "↻"
+        : "▶",
+    x + size / 2,
+    y + size / 2 - 1
   );
 }
 
-/* NOTE SPAWNING */
+/* TOP-RIGHT PAUSE ICON */
 
-function spawnNote() {
-  const index = floor(random(noteImages.length));
-
-  fallingNotes.push({
-    x: random(25, width - 25),
-    y: -30,
-    size: random(24, 34),
-    speed: noteSpeed + random(-0.4, 0.8),
-    image: noteImages[index],
-    name: noteNames[index]
-  });
-}
-
-/* UPDATE FALLING NOTES */
-
-function updateFallingNotes() {
-  if (millis() >= nextSpawnAt) {
-    spawnNote();
-    nextSpawnAt = millis() + spawnInterval;
-  }
-
-  for (let i = fallingNotes.length - 1; i >= 0; i--) {
-    const note = fallingNotes[i];
-
-    note.y += note.speed;
-
-    if (checkPlayerCollision(note)) {
-      collectNote(note);
-      fallingNotes.splice(i, 1);
-      continue;
-    }
-
-    if (note.y > height + 30) {
-      fallingNotes.splice(i, 1);
-    }
-  }
-}
-
-/* DRAW FALLING NOTES */
-
-function drawFallingNotes() {
-  fallingNotes.forEach((note) => {
-    if (note.image && note.image.width > 0) {
-      image(
-        note.image,
-        note.x,
-        note.y,
-        note.size,
-        note.size
-      );
-    }
-  });
-}
-
-/* NOTE COLLISION */
-
-function checkPlayerCollision(object) {
-  const playerLeft = player.x - player.width / 2;
-  const playerRight = player.x + player.width / 2;
-  const playerTop = player.y - player.height / 2;
-  const playerBottom = player.y + player.height / 2;
-
-  const objectLeft = object.x - object.size / 2;
-  const objectRight = object.x + object.size / 2;
-  const objectTop = object.y - object.size / 2;
-  const objectBottom = object.y + object.size / 2;
-
-  return (
-    playerRight > objectLeft &&
-    playerLeft < objectRight &&
-    playerBottom > objectTop &&
-    playerTop < objectBottom
-  );
-}
-
-/* COLLECT NOTE */
-
-function collectNote(note) {
-  score += 1;
-  comboStreak += 1;
-
-  playCoinSound();
-
-  floatingMessages.push({
-    x: note.x,
-    y: note.y,
-    message: "+1",
-    createdAt: millis(),
-    color: COLORS.red
-  });
-
-  const milestone = checkMilestoneMessage();
-
-  if (milestone) {
-    floatingMessages.push({
-      x: 200,
-      y: 160,
-      message: milestone,
-      createdAt: millis(),
-      color: COLORS.red,
-      large: true
-    });
-
-    playMilestoneEffect();
-  }
-
-  updateHighScore();
-
-  if (score % 5 === 0) {
-    score += 5;
-
-    floatingMessages.push({
-      x: 200,
-      y: 125,
-      message: "COMBO +5",
-      createdAt: millis(),
-      color: COLORS.red,
-      large: true
-    });
-
-    updateHighScore();
-  }
-}
-
-/* BOULDER SPAWNING */
-
-function spawnBoulder() {
-  fallingBoulders.push({
-    x: random(25, width - 25),
-    y: -30,
-    size: 38,
-    speed: random(2.2, 3.4)
-  });
-}
-
-/* UPDATE FALLING BOULDERS */
-
-function updateFallingBoulders() {
-  if (millis() >= nextBoulderAt) {
-    spawnBoulder();
-    nextBoulderAt = millis() + random(6500, 9500);
-  }
-
-  for (let i = fallingBoulders.length - 1; i >= 0; i--) {
-    const boulder = fallingBoulders[i];
-
-    boulder.y += boulder.speed;
-
-    if (checkPlayerCollision(boulder)) {
-      hitByBoulder();
-      fallingBoulders.splice(i, 1);
-      continue;
-    }
-
-    if (boulder.y > height + 30) {
-      fallingBoulders.splice(i, 1);
-    }
-  }
-}
-
-/* DRAW FALLING BOULDERS */
-
-function drawFallingBoulders() {
-  fallingBoulders.forEach((boulder) => {
-    if (boulderImage && boulderImage.width > 0) {
-      image(
-        boulderImage,
-        boulder.x,
-        boulder.y,
-        boulder.size,
-        boulder.size
-      );
-    } else {
-      noStroke();
-      fill(COLORS.gray);
-      ellipse(
-        boulder.x,
-        boulder.y,
-        boulder.size,
-        boulder.size
-      );
-    }
-  });
-}
-
-/* BOULDER COLLISION */
-
-function hitByBoulder() {
-  lives -= 1;
-  comboStreak = 0;
-
-  floatingMessages.push({
-    x: player.x,
-    y: player.y - 55,
-    message: "-1 LIFE",
-    createdAt: millis(),
-    color: COLORS.red,
-    large: true
-  });
-
-  if (lives <= 0) {
-    gameOverReason = "OUT OF LIVES!";
-    endGame();
-  }
-}
-
-/* DRAW PLAYER */
-
-function drawPlayer() {
-  drawCharacterImage(
-    selectedCharacter,
-    player.x,
-    player.y,
-    player.width,
-    player.height
-  );
-}
-
-/* FLOATING MESSAGES */
-
-function updateFloatingMessages() {
-  for (let i = floatingMessages.length - 1; i >= 0; i--) {
-    const message = floatingMessages[i];
-
-    message.y -= 0.6;
-
-    if (millis() - message.createdAt > 1000) {
-      floatingMessages.splice(i, 1);
-    }
-  }
-}
-
-function drawFloatingMessages() {
-  floatingMessages.forEach((message) => {
-    const elapsed = millis() - message.createdAt;
-    const alpha = map(elapsed, 0, 1000, 255, 0);
-
-    push();
-    noStroke();
-    fill(
-      red(color(message.color)),
-      green(color(message.color)),
-      blue(color(message.color)),
-      alpha
-    );
-
-    textStyle(BOLD);
-    textSize(message.large ? 20 : 14);
-    text(message.message, message.x, message.y);
-    pop();
-  });
-}
-
-/* GAME HUD */
-
-function drawGameHUD() {
+function drawPauseIcon() {
   noStroke();
   fill(COLORS.black);
+  rect(352, 5, 40, 38, 10);
+
+  fill(COLORS.white);
+  rect(364, 15, 5, 18, 2);
+  rect(375, 15, 5, 18, 2);
+}
+
+/* THREE RED X LIFE INDICATORS */
+
+function drawLifeXs() {
+  textFont("Arial");
   textStyle(BOLD);
-  textSize(13);
+  textSize(23);
+  fill(COLORS.red);
+  noStroke();
+
+  for (let i = 0; i < STARTING_LIVES; i++) {
+    if (i < lives) {
+      text("×", 245 + i * 20, 19);
+    } else {
+      fill(110);
+      text("×", 245 + i * 20, 19);
+      fill(COLORS.red);
+    }
+  }
+}
+
+function drawHeader(subtitle) {
+  fill(COLORS.black);
+  noStroke();
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(25);
+
+  text(GAME_TITLE, 200, 43);
+
+  if (subtitle) {
+    textStyle(NORMAL);
+    textSize(12);
+    fill(COLORS.gray);
+    text(subtitle, 200, 68);
+  }
+
+  stroke(COLORS.red);
+  strokeWeight(4);
+  line(95, 82, 305, 82);
+}
+
+/* RED SQUARE BACK BUTTON */
+
+function drawBackButton() {
+  noStroke();
+  fill(COLORS.red);
+  rect(15, 355, 38, 30, 5);
+
+  stroke(COLORS.white);
+  strokeWeight(3);
+  strokeCap(ROUND);
+  strokeJoin(ROUND);
+
+  line(37, 370, 24, 370);
+  line(24, 370, 30, 364);
+  line(24, 370, 30, 376);
+
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
+}
+
+/* HOME SCREEN */
+
+function drawStartScreen() {
+  background(COLORS.black);
+
+  if (BUGLogoImage && BUGLogoImage.width > 0) {
+    const maxWidth = 260;
+    const maxHeight = 105;
+
+    const scale = Math.min(
+      maxWidth / BUGLogoImage.width,
+      maxHeight / BUGLogoImage.height
+    );
+
+    image(
+      BUGLogoImage,
+      200,
+      90,
+      BUGLogoImage.width * scale,
+      BUGLogoImage.height * scale
+    );
+  }
+
+  drawCharacterImage(0, 145, 225, 130, 150);
+  drawCharacterImage(1, 255, 225, 130, 150);
+
+  noStroke();
+  fill(COLORS.white);
+  textStyle(NORMAL);
+  textSize(11);
 
   text(
-    "blessings won: " + score,
-    105,
-    20
-  );
-
-  text(
-    formatTime(remainingTime),
+    "BEST: " + highScore,
     200,
-    20
+    316
   );
 
-  drawLives();
-  drawPauseIcon();
-}
-
-/* FORMAT TIMER */
-
-function formatTime(seconds) {
-  const minutes = floor(seconds / 60);
-  const remainder = seconds % 60;
-
-  return (
-    minutes +
-    ":" +
-    String(remainder).padStart(2, "0")
+  text(
+    "TOTAL STARS: " + totalStars,
+    200,
+    334
   );
+
+  drawButton("START", 115, 350, 170, 36);
 }
 
-/* PAUSE SCREEN */
+/* ANIMATED CHARACTER GIFS */
 
-function drawPauseScreen() {
-  background(COLORS.white);
+function drawCharacterImage(index, x, y, maxW, maxH) {
+  const img = characterElements[index];
 
-  drawHeader("GAME PAUSED");
-  drawLives();
-
-  drawButton("RESUME", 110, 190, 180, 42);
-  drawButton("RESTART", 110, 245, 180, 42);
-  drawButton("EXIT", 110, 300, 180, 42);
-}
-
-/* GAME OVER */
-
-function endGame(reason) {
-  if (gameState === "gameover") {
+  if (!img || !gameCanvas) {
     return;
   }
 
-  gameState = "gameover";
-  gameOverReason = reason;
+  const canvasRect = gameCanvas.elt.getBoundingClientRect();
 
-  updateHighScore();
+  const scaleX = canvasRect.width / width;
+  const scaleY = canvasRect.height / height;
 
-  fallingNotes = [];
-  fallingBoulders = [];
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
+  const imageScale = Math.min(
+    maxW / 1500,
+    maxH / 1500
+  );
+
+  const imageWidth = 1500 * imageScale;
+  const imageHeight = 1500 * imageScale;
+
+  img.style.width =
+    imageWidth * scaleX + "px";
+
+  img.style.height =
+    imageHeight * scaleY + "px";
+
+  img.style.left =
+    canvasRect.left +
+    window.scrollX +
+    (x - imageWidth / 2) * scaleX +
+    "px";
+
+  img.style.top =
+    canvasRect.top +
+    window.scrollY +
+    (y - imageHeight / 2) * scaleY +
+    "px";
+
+  img.style.opacity = "1";
+
+  img.style.visibility = "visible";
 }
 
-function drawGameOverScreen() {
-  background(COLORS.white);
+function positionVisibleCharacters() {
+  if (!gameCanvas || !characterElements.length) {
+    return;
+  }
 
-  drawHeader("GAME OVER");
+  // Character positions are refreshed by drawCharacterImage()
+  // during the normal draw loop.
+}
+
+/* CHARACTER SELECTION */
+
+function openCharacterSelect() {
+  gameState = "characterSelect";
+  characterSelectionStartedAt = millis();
+}
+
+function drawCharacterSelectScreen() {
+  drawHeader("CHOOSE YOUR PLAYER");
+  drawBackButton();
+
+  const elapsed =
+    millis() - characterSelectionStartedAt;
+
+  const secondsLeft = max(
+    0,
+    ceil(
+      (CHARACTER_SELECTION_DURATION - elapsed) / 1000
+    )
+  );
 
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(22);
+  textSize(11);
 
   text(
-    gameOverReason === "time"
-      ? "TIME'S UP!"
-      : "OUT OF LIVES!",
+    "TIME: " + secondsLeft,
     200,
-    125
+    98
   );
 
-  fill(COLORS.black);
-  textSize(16);
-  text(
-    "BLESSINGS WON: " + score,
-    200,
-    175
-  );
+  const cardXs = [45, 215];
 
-  textSize(12);
-  text(
-    "BEST: " + highScore,
-    200,
-    205
-  );
-
-  drawButton("PLAY AGAIN", 105, 255, 190, 40);
-  drawButton("HOME", 105, 310, 190, 40);
-}
-
-/* RESTART GAME */
-
-function beginGame() {
-  gameState = "loading";
-  loadingStartedAt = millis();
-
-  setDifficulty();
-
-  player.x = width / 2;
-  player.y = 325;
-
-  score = 0;
-  lives = STARTING_LIVES;
-  remainingTime = DIFFICULTY_DURATIONS[selectedDifficulty];
-  comboStreak = 0;
-
-  fallingNotes = [];
-  fallingBoulders = [];
-  floatingMessages = [];
-
-  milestonesShown = {
-    25: false,
-    50: false,
-    75: false,
-    100: false
-  };
-
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
-}
-
-/* RETURN TO HOME */
-
-function returnToHome() {
-  gameState = "start";
-
-  fallingNotes = [];
-  fallingBoulders = [];
-  floatingMessages = [];
-
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
-
-  score = 0;
-  lives = STARTING_LIVES;
-  comboStreak = 0;
-}
-
-/* INPUT HANDLING */
-
-function handleKeyboardDown(event) {
-  const key = event.key.toLowerCase();
-
-  if (
-    [
-      "arrowleft",
-      "arrowright",
-      " ",
-      "a",
-      "d",
-      "p",
-      "escape",
-      "enter"
-    ].includes(key)
-  ) {
-    event.preventDefault();
-  }
-
-  if (
-    key === "arrowleft" ||
-    key === "a"
-  ) {
-    movingLeft = true;
-  }
-
-  if (
-    key === "arrowright" ||
-    key === "d"
-  ) {
-    movingRight = true;
-  }
-
-  if (
-    key === "p" ||
-    key === "escape"
-  ) {
-    if (gameState === "playing") {
-      gameState = "paused";
-      pausedAt = millis();
-    } else if (gameState === "paused") {
-      gameState = "playing";
-      lastTimerUpdate = millis();
-    }
-  }
-
-  if (key === "enter") {
-    handleEnterKey();
-  }
-}
-
-function handleKeyboardUp(event) {
-  const key = event.key.toLowerCase();
-
-  if (
-    key === "arrowleft" ||
-    key === "a"
-  ) {
-    movingLeft = false;
-  }
-
-  if (
-    key === "arrowright" ||
-    key === "d"
-  ) {
-    movingRight = false;
-  }
-}
-
-function handleEnterKey() {
-  if (gameState === "start") {
-    unlockAudio();
-    openCharacterSelect();
-    return;
-  }
-
-  if (gameState === "characterSelect") {
-    openDifficultySelect();
-    return;
-  }
-
-  if (gameState === "difficultySelect") {
-    beginGame();
-    return;
-  }
-
-  if (gameState === "gameover") {
-    beginGame();
-  }
-}
-
-/* MOUSE AND TOUCH INPUT */
-
-function mousePressed() {
-  unlockAudio();
-
-  const x = mouseX;
-  const y = mouseY;
-
-  if (
-    millis() - lastPointerActionTime < 250
-  ) {
-    return false;
-  }
-
-  lastPointerActionTime = millis();
-
-  if (gameState === "start") {
-    if (insideRect(x, y, 115, 350, 170, 36)) {
-      openCharacterSelect();
-    }
-
-    return false;
-  }
-
-  if (gameState === "characterSelect") {
-    if (insideRect(x, y, 15, 355, 38, 30)) {
-      returnToHome();
-      return false;
-    }
-
-    if (insideRect(x, y, 45, 112, 140, 190)) {
-      selectedCharacter = 0;
-      return false;
-    }
-
-    if (insideRect(x, y, 215, 112, 140, 190)) {
-      selectedCharacter = 1;
-      return false;
-    }
-
-    if (insideRect(x, y, 115, 330, 170, 38)) {
-      openDifficultySelect();
-      return false;
-    }
-
-    return false;
-  }
-
-  if (gameState === "difficultySelect") {
-    if (insideRect(x, y, 15, 355, 38, 30)) {
-      openCharacterSelect();
-      return false;
-    }
-
-    if (insideRect(x, y, 65, 115, 270, 58)) {
-      selectedDifficulty = "easy";
-      return false;
-    }
-
-    if (insideRect(x, y, 65, 190, 270, 58)) {
-      selectedDifficulty = "medium";
-      return false;
-    }
-
-    if (insideRect(x, y, 65, 265, 270, 58)) {
-      selectedDifficulty = "hard";
-      return false;
-    }
-
-    if (insideRect(x, y, 115, 345, 170, 38)) {
-      beginGame();
-      return false;
-    }
-
-    return false;
-  }
-
-  if (gameState === "paused") {
-    if (insideRect(x, y, 115, 205, 170, 38)) {
-      gameState = "playing";
-      lastTimerUpdate = millis();
-      return false;
-    }
-
-    if (insideRect(x, y, 115, 255, 170, 38)) {
-      beginGame();
-      return false;
-    }
-
-    if (insideRect(x, y, 115, 305, 170, 38)) {
-      returnToHome();
-      return false;
-    }
-
-    return false;
-  }
-
-  if (gameState === "playing") {
-    if (insideRect(x, y, 352, 5, 40, 38)) {
-      gameState = "paused";
-      return false;
-    }
-
-    if (x < width / 2) {
-      movingLeft = true;
-      movingRight = false;
-    } else {
-      movingRight = true;
-      movingLeft = false;
-    }
-
-    return false;
-  }
-
-  if (gameState === "gameover") {
-    if (insideRect(x, y, 105, 255, 190, 40)) {
-      beginGame();
-      return false;
-    }
-
-    if (insideRect(x, y, 105, 310, 190, 40)) {
-      returnToHome();
-      return false;
-    }
-  }
-
-  return false;
-}
-
-function mouseReleased() {
-  movingLeft = false;
-  movingRight = false;
-  return false;
-}
-
-function touchStarted() {
-  unlockAudio();
-
-  if (gameState === "playing") {
-    if (mouseX < width / 2) {
-      movingLeft = true;
-      movingRight = false;
-    } else {
-      movingRight = true;
-      movingLeft = false;
-    }
-  }
-
-  return false;
-}
-
-function touchMoved() {
-  if (gameState === "playing") {
-    touchTargetX = constrain(
-      mouseX,
-      player.width / 2,
-      width - player.width / 2
+  for (let i = 0; i < 2; i++) {
+    stroke(
+      selectedCharacter === i
+        ? COLORS.red
+        : COLORS.black
     );
+
+    strokeWeight(
+      selectedCharacter === i ? 4 : 1.5
+    );
+
+    fill(
+      selectedCharacter === i
+        ? COLORS.paleRed
+        : COLORS.white
+    );
+
+    rect(cardXs[i], 112, 140, 190, 14);
+
+    drawCharacterImage(
+      i,
+      cardXs[i] + 70,
+      195,
+      100,
+      120
+    );
+
+    noStroke();
+    fill(COLORS.black);
+    textStyle(BOLD);
+    textSize(11);
+
+    text(
+      characterNames[i],
+      cardXs[i] + 70,
+      270
+    );
+
+    if (selectedCharacter === i) {
+      fill(COLORS.red);
+      textSize(10);
+
+      text(
+        "SELECTED",
+        cardXs[i] + 70,
+        288
+      );
+    }
   }
 
-  return false;
+  drawButton("NEXT", 115, 330, 170, 38);
+
+  if (elapsed >= CHARACTER_SELECTION_DURATION) {
+    gameState = "difficultySelect";
+  }
 }
 
-function touchEnded() {
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
+/* DIFFICULTY SELECTION */
 
-  return false;
-}
-
-/* RECTANGLE HIT TEST */
-
-function insideRect(x, y, rx, ry, rw, rh) {
-  return (
-    x >= rx &&
-    x <= rx + rw &&
-    y >= ry &&
-    y <= ry + rh
-  );
-}
-
-/* CANVAS RESIZE */
-
-function windowResized() {
-  positionVisibleCharacters();
-}
-
-  text("CHOOSE IN: " + secondsLeft, 200, 98);
+function drawDifficultyScreen() {
+  drawHeader("DIFFICULTY");
+  drawBackButton();
 
   const choices = [
-    { name: "EASY", detail: "90 seconds", y: 115 },
-    { name: "MEDIUM", detail: "60 seconds", y: 190 },
-    { name: "HARD", detail: "45 seconds", y: 265 }
+    {
+      name: "EASY",
+      detail: "Slower notes",
+      y: 115
+    },
+    {
+      name: "MEDIUM",
+      detail: "Moderate speed",
+      y: 190
+    },
+    {
+      name: "HARD",
+      detail: "Faster notes",
+      y: 265
+    }
   ];
 
   choices.forEach((choice) => {
-    const selected = selectedDifficulty === choice.name.toLowerCase();
+    const selected =
+      selectedDifficulty === choice.name.toLowerCase();
+
     stroke(selected ? COLORS.red : COLORS.black);
     strokeWeight(selected ? 3 : 1);
+
     fill(selected ? COLORS.paleRed : COLORS.white);
     rect(65, choice.y, 270, 58, 12);
 
@@ -1479,17 +1093,53 @@ function windowResized() {
     fill(COLORS.black);
     textStyle(BOLD);
     textSize(17);
+
     text(choice.name, 200, choice.y + 19);
+
     textStyle(NORMAL);
     textSize(11);
-    text(choice.detail, 200, choice.y + 40);
+
+    text(
+      choice.detail,
+      200,
+      choice.y + 40
+    );
   });
 
-  drawButton("START", 115, 345, 170, 38);
+  drawButton("NEXT", 115, 345, 170, 38);
+}
 
-  if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
-    beginGame();
-  }
+/* INSTRUCTIONS */
+
+function drawInstructionsScreen() {
+  drawHeader("DIRECTIONS");
+  drawBackButton();
+
+  drawPanel(28, 105, 344, 250);
+
+  fill(COLORS.black);
+  noStroke();
+  textStyle(BOLD);
+  textSize(16);
+
+  text(
+    "Collect the falling music notes!",
+    200,
+    135
+  );
+
+  textStyle(NORMAL);
+  textSize(12);
+
+  text("Each note earns 1 point.", 200, 169);
+  text("Miss a note and lose one red X.", 200, 193);
+  text("Collect notes in a row to build a combo.", 200, 217);
+  text("Catch the power-up to save an explosion.", 200, 241);
+  text("Press E or tap EXPLODE to use it.", 200, 265);
+  text("Move with ← → or A / D.", 200, 289);
+
+  drawButton("START", 105, 310, 190, 36);
+}
 
 /* LOADING SCREEN */
 
@@ -1583,12 +1233,15 @@ function drawPreparationScreen() {
   }
 
   gameState = "playing";
-  remainingTime = DIFFICULTY_DURATIONS[selectedDifficulty];
+  remainingTime = GAME_TIME_LIMIT;
   lastTimerUpdate = millis();
   nextSpawnAt = millis() + 400;
-  nextBoulderAt = millis() + random(5000, 8000);
+  nextPowerUpAt = millis() + random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
+
   fallingNotes = [];
-  fallingBoulders = [];
+  powerUp = null;
+  powerUpInventory = 0;
+  explosionEffects = [];
   comboStreak = 0;
 }
 
@@ -1673,56 +1326,259 @@ function spawnNote() {
   });
 }
 
-/* BOULDER HAZARDS */
+/* POWER-UP SPAWNING */
 
-function spawnBoulder() {
-  fallingBoulders.push({
-    x: random(28, width - 28),
-    y: -38,
-    size: 38,
-    speed: noteSpeed * random(0.9, 1.2)
-  });
-}
-
-function updateAndDrawBoulders() {
-  for (let i = fallingBoulders.length - 1; i >= 0; i--) {
-    const boulder = fallingBoulders[i];
-    boulder.y += boulder.speed;
-
-    if (boulderImage && boulderImage.width > 0) {
-      image(boulderImage, boulder.x, boulder.y, boulder.size, boulder.size);
-    } else {
-      noStroke();
-      fill(90);
-      circle(boulder.x, boulder.y, boulder.size);
-    }
-
-    if (isBoulderCaught(boulder)) {
-      fallingBoulders.splice(i, 1);
-      lives -= 1;
-      comboStreak = 0;
-      floatingMessages.push({ text: "AVOID THE BOULDER!", x: 200, y: 285, until: millis() + 900 });
-      if (lives <= 0) {
-        endGame("lives");
-        return;
-      }
-    } else if (boulder.y - boulder.size / 2 > height) {
-      fallingBoulders.splice(i, 1);
-    }
+function spawnPowerUp() {
+  if (powerUp !== null) {
+    return;
   }
+
+  powerUp = {
+    x: random(35, width - 35),
+    y: -35,
+    size: 42,
+    speed: noteSpeed * 0.85
+  };
 }
 
-function isBoulderCaught(boulder) {
+/* DRAW POWER-UP */
+
+function drawPowerUp() {
+  if (!powerUp) {
+    return;
+  }
+
+  push();
+
+  translate(powerUp.x, powerUp.y);
+
+  noStroke();
+  fill(COLORS.red);
+  circle(0, 0, powerUp.size);
+
+  stroke(COLORS.white);
+  strokeWeight(2);
+  noFill();
+
+  circle(0, 0, powerUp.size - 8);
+
+  noStroke();
+  fill(COLORS.white);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(21);
+
+  text("♪", 0, -2);
+
+  textSize(8);
+  text("BOOM", 0, 13);
+
+  pop();
+}
+
+/* POWER-UP COLLISION */
+
+function isPowerUpCaught() {
+  if (!powerUp) {
+    return false;
+  }
+
   const playerLeft = player.x - 43;
   const playerRight = player.x + 43;
   const playerTop = player.y - 48;
   const playerBottom = player.y + 48;
+
   return (
-    boulder.x + boulder.size / 2 > playerLeft &&
-    boulder.x - boulder.size / 2 < playerRight &&
-    boulder.y + boulder.size / 2 > playerTop &&
-    boulder.y - boulder.size / 2 < playerBottom
+    powerUp.x + powerUp.size / 2 > playerLeft &&
+    powerUp.x - powerUp.size / 2 < playerRight &&
+    powerUp.y + powerUp.size / 2 > playerTop &&
+    powerUp.y - powerUp.size / 2 < playerBottom
   );
+}
+
+/* COLLECT POWER-UP */
+
+function collectPowerUp() {
+  powerUpInventory += 1;
+
+  floatingMessages.push({
+    text: "EXPLOSION STORED!",
+    x: powerUp.x,
+    y: powerUp.y - 20,
+    until: millis() + 1100
+  });
+
+  playCoinSound();
+
+  powerUp = null;
+
+  nextPowerUpAt =
+    millis() +
+    random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
+}
+
+/* DRAW MOBILE POWER-UP BUTTON */
+
+function drawPowerUpButton() {
+  const buttonX = 292;
+  const buttonY = 350;
+  const buttonW = 98;
+  const buttonH = 38;
+
+  stroke(COLORS.black);
+  strokeWeight(1.5);
+
+  fill(
+    powerUpInventory > 0
+      ? COLORS.red
+      : COLORS.lightGray
+  );
+
+  rect(
+    buttonX,
+    buttonY,
+    buttonW,
+    buttonH,
+    9
+  );
+
+  noStroke();
+
+  fill(
+    powerUpInventory > 0
+      ? COLORS.white
+      : COLORS.gray
+  );
+
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(11);
+
+  text(
+    "EXPLODE ×" + powerUpInventory,
+    buttonX + buttonW / 2,
+    buttonY + buttonH / 2
+  );
+}
+
+/* ACTIVATE NOTE EXPLOSION */
+
+function activateNoteExplosion() {
+  if (
+    gameState !== "playing" ||
+    powerUpInventory <= 0
+  ) {
+    return;
+  }
+
+  powerUpInventory -= 1;
+
+  let notesExploded = 0;
+
+  for (let i = fallingNotes.length - 1; i >= 0; i--) {
+    const note = fallingNotes[i];
+
+    score += 5;
+    notesExploded++;
+
+    explosionEffects.push({
+      x: note.x,
+      y: note.y,
+      startedAt: millis(),
+      duration: 450
+    });
+
+    floatingMessages.push({
+      text: "+5",
+      x: note.x,
+      y: note.y,
+      until: millis() + 900
+    });
+
+    fallingNotes.splice(i, 1);
+  }
+
+  if (notesExploded > 0) {
+    floatingMessages.push({
+      text: "MUSIC EXPLOSION!",
+      x: 200,
+      y: 125,
+      until: millis() + 1300
+    });
+
+    playMilestoneEffect();
+
+    updateHighScore();
+
+    const milestoneMessage = checkMilestoneMessage();
+
+    if (milestoneMessage) {
+      floatingMessages.push({
+        text: milestoneMessage,
+        x: 200,
+        y: 155,
+        until: millis() + 1400
+      });
+    }
+  } else {
+    floatingMessages.push({
+      text: "NO NOTES TO EXPLODE!",
+      x: 200,
+      y: 125,
+      until: millis() + 900
+    });
+  }
+}
+
+/* DRAW EXPLOSION EFFECTS */
+
+function drawExplosionEffects() {
+  explosionEffects = explosionEffects.filter(
+    (effect) =>
+      millis() - effect.startedAt < effect.duration
+  );
+
+  explosionEffects.forEach((effect) => {
+    const progress = constrain(
+      (millis() - effect.startedAt) / effect.duration,
+      0,
+      1
+    );
+
+    const radius = 12 + progress * 35;
+    const alpha = 255 * (1 - progress);
+
+    push();
+
+    noFill();
+    stroke(214, 40, 40, alpha);
+    strokeWeight(4 - progress * 2);
+
+    circle(
+      effect.x,
+      effect.y,
+      radius * 2
+    );
+
+    stroke(214, 40, 40, alpha * 0.7);
+    strokeWeight(2);
+
+    line(
+      effect.x - radius,
+      effect.y,
+      effect.x + radius,
+      effect.y
+    );
+
+    line(
+      effect.x,
+      effect.y - radius,
+      effect.x,
+      effect.y + radius
+    );
+
+    pop();
+  });
 }
 
 /* MAIN GAMEPLAY */
@@ -1743,19 +1599,22 @@ function playGame() {
       spawnInterval * random(0.8, 1.2);
   }
 
+  if (
+    powerUp === null &&
+    millis() >= nextPowerUpAt
+  ) {
+    spawnPowerUp();
+  }
 
   drawGameplayHUD(true);
 
   updateAndDrawNotes();
+  updateAndDrawPowerUp();
 
-  if (millis() >= nextBoulderAt) {
-    spawnBoulder();
-    nextBoulderAt = millis() + random(6500, 9500);
-  }
-
-  updateAndDrawBoulders();
+  drawExplosionEffects();
   drawPlayer();
   drawFloatingMessages();
+  drawPowerUpButton();
 }
 
 /* TIMER */
@@ -1788,9 +1647,9 @@ function drawGameplayHUD(showPause) {
   textStyle(BOLD);
   textSize(14);
 
-  text("blessings won: " + score, 91, 18);
+  text("SCORE " + score, 65, 18);
 
-  drawLives();
+  drawLifeXs();
 
   const secs = ceil(remainingTime);
 
@@ -1909,6 +1768,34 @@ function updateAndDrawNotes() {
   }
 }
 
+/* POWER-UP MOVEMENT AND COLLISION */
+
+function updateAndDrawPowerUp() {
+  if (!powerUp) {
+    return;
+  }
+
+  powerUp.y += powerUp.speed;
+
+  drawPowerUp();
+
+  if (isPowerUpCaught()) {
+    collectPowerUp();
+    return;
+  }
+
+  if (
+    powerUp &&
+    powerUp.y - powerUp.size / 2 > height
+  ) {
+    powerUp = null;
+
+    nextPowerUpAt =
+      millis() +
+      random(POWER_UP_SPAWN_MIN, POWER_UP_SPAWN_MAX);
+  }
+}
+
 /* COLLISION DETECTION */
 
 function isNoteCaught(note) {
@@ -1959,7 +1846,7 @@ function drawFloatingMessages() {
 /* PAUSE SCREEN */
 
 function drawPauseScreen() {
-    drawGameplayHUD(false);
+  drawGameplayHUD(false);
   drawPlayer();
 
   fill(0, 0, 0, 150);
@@ -2000,21 +1887,35 @@ function drawGameOverScreen() {
   );
 
   textSize(17);
-  text("blessings won: " + score, 200, 175);
+  text("FINAL SCORE: " + score, 200, 170);
 
   textSize(13);
-  text("Best: " + highScore, 200, 202);
+  text("Best: " + highScore, 200, 195);
+
+  textStyle(BOLD);
+  textSize(11);
+  fill(COLORS.gray);
+
+  text("STARS EARNED", 200, 220);
+
+  drawStarRating(earnedStars, 200, 245);
 
   textStyle(NORMAL);
   textSize(11);
   fill(COLORS.gray);
 
   text(
+    "TOTAL STARS: " + totalStars,
+    200,
+    266
+  );
+
+  text(
     gameOverReason === "time"
       ? "You made it to the end!"
       : "You ran out of lives.",
     200,
-    235
+    282
   );
 
   drawButton("RESTART", 105, 295, 190, 30);
@@ -2044,6 +1945,7 @@ function endGame(reason) {
   touchTargetX = null;
 
   updateHighScore();
+  awardStars();
 }
 
 /* START AND RESTART */
@@ -2051,12 +1953,16 @@ function endGame(reason) {
 function beginGame() {
   score = 0;
   lives = STARTING_LIVES;
-  remainingTime = DIFFICULTY_DURATIONS[selectedDifficulty];
+  remainingTime = GAME_TIME_LIMIT;
+  earnedStars = 0;
 
   fallingNotes = [];
-  fallingBoulders = [];
   floatingMessages = [];
-  nextBoulderAt = 0;
+  explosionEffects = [];
+
+  powerUp = null;
+  powerUpInventory = 0;
+  nextPowerUpAt = 0;
 
   comboStreak = 0;
 
@@ -2076,7 +1982,6 @@ function beginGame() {
   player.x = width / 2;
   player.y = height - 72;
 
-  remainingTime = DIFFICULTY_DURATIONS[selectedDifficulty];
   gameState = "loading";
   loadingStartedAt = millis();
 }
@@ -2090,12 +1995,16 @@ function restartGame() {
 function exitToHome() {
   gameState = "start";
 
-  movingLeft = false;movingRight = false;
+  movingLeft = false;
+  movingRight = false;
   touchTargetX = null;
 
   fallingNotes = [];
-  fallingBoulders = [];
   floatingMessages = [];
+  explosionEffects = [];
+
+  powerUp = null;
+  powerUpInventory = 0;
 
   comboStreak = 0;
 
@@ -2118,7 +2027,8 @@ function handlePointerPress(x, y) {
   if (
     [
       "characterSelect",
-      "difficultySelect"
+      "difficultySelect",
+      "instructions"
     ].includes(gameState) &&
     x >= 15 &&
     x <= 53 &&
@@ -2129,8 +2039,23 @@ function handlePointerPress(x, y) {
       gameState = "start";
     } else if (gameState === "difficultySelect") {
       openCharacterSelect();
+    } else {
+      gameState = "difficultySelect";
     }
 
+    return;
+  }
+
+  /* MOBILE POWER-UP BUTTON */
+
+  if (
+    gameState === "playing" &&
+    x >= 292 &&
+    x <= 390 &&
+    y >= 350 &&
+    y <= 388
+  ) {
+    activateNoteExplosion();
     return;
   }
 
@@ -2156,7 +2081,7 @@ function handlePointerPress(x, y) {
       x > 115 && x < 285 &&
       y > 330 && y < 370
     ) {
-      openDifficultySelect();
+      gameState = "difficultySelect";
     }
 
   } else if (gameState === "difficultySelect") {
@@ -2174,9 +2099,15 @@ function handlePointerPress(x, y) {
       x > 115 && x < 285 &&
       y > 345 && y < 390
     ) {
-      beginGame();
+      gameState = "instructions";
     }
 
+  } else if (
+    gameState === "instructions" &&
+    x > 105 && x < 295 &&
+    y > 310 && y < 350
+  ) {
+    beginGame();
 
   } else if (
     gameState === "playing" &&
@@ -2241,6 +2172,9 @@ function resumeGame() {
 
     nextSpawnAt += millis() - pausedAt;
 
+    if (nextPowerUpAt > 0) {
+      nextPowerUpAt += millis() - pausedAt;
+    }
   }
 }
 
@@ -2322,6 +2256,14 @@ function handleKeyboardDown(event) {
   ) {
     event.preventDefault();
     movingRight = true;
+  }
+
+  if (
+    key === "e" &&
+    gameState === "playing"
+  ) {
+    event.preventDefault();
+    activateNoteExplosion();
   }
 
   if (

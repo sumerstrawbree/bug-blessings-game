@@ -1,4 +1,3 @@
-
 /* BLESS UP GOD GAME */
 
 const GAME_TITLE = "BLESS UP GOD";
@@ -734,8 +733,8 @@ function drawPauseIcon() {
 
 function drawLifeIcons() {
   for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 245 + i * 20;
-    const y = 19;
+    const x = 305 + i * 34;
+    const y = 68;
 
     if (BrownPrayHandsImage && BrownPrayHandsImage.width > 0) {
       push();
@@ -750,15 +749,15 @@ function drawLifeIcons() {
         BrownPrayHandsImage,
         x,
         y,
-        18,
-        18
+        28,
+        28
       );
 
       pop();
     } else {
       noStroke();
       fill(i < lives ? COLORS.red : 110);
-      textSize(18);
+      textSize(25);
       text("♥", x, y);
     }
   }
@@ -1415,18 +1414,12 @@ function updateTimer() {
 /* GAMEPLAY HUD */
 
 function drawGameplayHUD(showPause) {
+  // Top black bar.
   noStroke();
   fill(COLORS.black);
   rect(0, 0, width, 48);
 
-  fill(COLORS.white);
-  textStyle(BOLD);
-  textSize(12);
-
-  text("BLESSINGS WON: " + score, 83, 18);
-
-  drawLifeIcons();
-
+  // Enlarged timer centered on the black bar.
   const secs = ceil(remainingTime);
 
   fill(
@@ -1435,16 +1428,34 @@ function drawGameplayHUD(showPause) {
       : COLORS.white
   );
 
-  textSize(14);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(25);
 
   text(
     floor(secs / 60) +
       ":" +
       String(secs % 60).padStart(2, "0"),
-    325,
-    18
+    200,
+    24
   );
 
+  // Blessings won below the black bar, on the left.
+  fill(COLORS.black);
+  noStroke();
+  textStyle(BOLD);
+  textSize(14);
+
+  text(
+    "BLESSINGS WON: " + score,
+    80,
+    68
+  );
+
+  // Enlarged prayer-hands icons below the black bar.
+  drawLifeIcons();
+
+  // Pause button remains inside the black bar.
   if (showPause) {
     drawPauseIcon();
   }
@@ -1990,7 +2001,6 @@ function handleKeyboardUp(event) {
   ) {
     movingRight = false;
   }
-}
 
 /* RESET MOVEMENT WHEN WINDOW LOSES FOCUS */
 
@@ -1999,3 +2009,4 @@ window.addEventListener("blur", () => {
   movingRight = false;
   touchTargetX = null;
 });
+}

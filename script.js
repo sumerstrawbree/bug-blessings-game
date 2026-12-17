@@ -1,3 +1,4 @@
+
 /* BLESS UP GOD GAME */
 
 const GAME_TITLE = "BLESS UP GOD";
@@ -126,6 +127,8 @@ const DIFFICULTY_SELECTION_DURATION = 5000;
 const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;
 const GO_DURATION = 500;
+
+let pausedFromPreparation = false;
 
 let movingLeft = false;
 let movingRight = false;
@@ -695,26 +698,32 @@ function drawIconButton(symbol, x, y, size) {
   noStroke();
   fill(COLORS.white);
 
-  textFont("Arial");
-  textStyle(BOLD);
-
   if (symbol === "X") {
+    textFont("Arial");
+    textStyle(BOLD);
     textSize(31);
-  } else if (symbol === "RESTART") {
-    textSize(34);
-  } else {
-    textSize(28);
-  }
+    text("×", x + size / 2, y + size / 2 - 1);
 
-  text(
-    symbol === "X"
-      ? "×"
-      : symbol === "RESTART"
-        ? "↻"
-        : "▶",
-    x + size / 2,
-    y + size / 2 - 1
-  );
+  } else if (symbol === "RESTART") {
+    textFont("Arial");
+    textStyle(BOLD);
+    textSize(34);
+    text("↻", x + size / 2, y + size / 2 - 1);
+
+  } else {
+    // Manually drawn white continue triangle.
+    noStroke();
+    fill(COLORS.white);
+
+    triangle(
+      x + size * 0.38,
+      y + size * 0.27,
+      x + size * 0.38,
+      y + size * 0.73,
+      x + size * 0.72,
+      y + size * 0.50
+    );
+  }
 }
 
 /* TOP-RIGHT PAUSE ICON */
@@ -923,7 +932,7 @@ function drawCharacterSelectScreen() {
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(19);
+  textSize(20);
 
   text(
     secondsLeft,
@@ -1014,7 +1023,7 @@ function drawDifficultyScreen() {
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(19);
+  textSize(20);
 
   text(
     secondsLeft,
@@ -1117,7 +1126,8 @@ function drawLoadingScreen() {
 /* PREPARATION COUNTDOWN */
 
 function drawPreparationScreen() {
-  drawGameplayHUD(false);
+  // Show the pause button during the entire countdown.
+  drawGameplayHUD(true);
   drawPlayer();
 
   const elapsed =
@@ -1163,6 +1173,7 @@ function drawPreparationScreen() {
   }
 
   gameState = "playing";
+  pausedFromPreparation = false;
   lastTimerUpdate = millis();
 
   nextSpawnAt = millis() + 400;
@@ -1716,6 +1727,8 @@ function beginGame() {
   movingRight = false;
   touchTargetX = null;
 
+  pausedFromPreparation = false;
+
   setDifficulty();
 
   player.x = width / 2;
@@ -1733,6 +1746,8 @@ function restartGame() {
 
 function exitToHome() {
   gameState = "start";
+
+  pausedFromPreparation = false;
 
   movingLeft = false;
   movingRight = false;
@@ -1822,7 +1837,10 @@ function handlePointerPress(x, y) {
     }
 
   } else if (
-    gameState === "playing" &&
+    (
+      gameState === "playing" ||
+      gameState === "preparation"
+    ) &&
     x >= 352 && x <= 392 &&
     y >= 5 && y <= 43
   ) {
@@ -1867,7 +1885,13 @@ function handlePointerPress(x, y) {
 /* PAUSE AND RESUME */
 
 function pauseGame() {
-  if (gameState === "playing") {
+  if (
+    gameState === "playing" ||
+    gameState === "preparation"
+  ) {
+    pausedFromPreparation =
+      gameState === "preparation";
+
     gameState = "paused";
     pausedAt = millis();
 
@@ -1879,13 +1903,22 @@ function pauseGame() {
 
 function resumeGame() {
   if (gameState === "paused") {
-    gameState = "playing";
-    lastTimerUpdate = millis();
-
     const pauseDuration = millis() - pausedAt;
 
-    nextSpawnAt += pauseDuration;
-    nextBoulderSpawnAt += pauseDuration;
+    if (pausedFromPreparation) {
+      // Preserve the exact countdown position.
+      preparationStartedAt += pauseDuration;
+
+      gameState = "preparation";
+      pausedFromPreparation = false;
+
+    } else {
+      gameState = "playing";
+      lastTimerUpdate = millis();
+
+      nextSpawnAt += pauseDuration;
+      nextBoulderSpawnAt += pauseDuration;
+    }
   }
 }
 
@@ -1972,7 +2005,10 @@ function handleKeyboardDown(event) {
   if (
     (key === "p" ||
       event.key === "Escape") &&
-    gameState === "playing"
+    (
+      gameState === "playing" ||
+      gameState === "preparation"
+    )
   ) {
     pauseGame();
 
@@ -2001,6 +2037,7 @@ function handleKeyboardUp(event) {
   ) {
     movingRight = false;
   }
+}
 
 /* RESET MOVEMENT WHEN WINDOW LOSES FOCUS */
 
@@ -2009,4 +2046,3 @@ window.addEventListener("blur", () => {
   movingRight = false;
   touchTargetX = null;
 });
-}

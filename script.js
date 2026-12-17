@@ -34,7 +34,7 @@ const noteFiles = [
 
 let HomeFadeImage;
 let BUGLogoImage;
-let BrownPrayHandsImage;
+let HandsImage;
 let BoulderImage;
 
 let characterElements = [];
@@ -140,7 +140,7 @@ function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
   HomeFadeImage = loadImage("assets/HomeFade.png");
 
-  BrownPrayHandsImage = loadImage("assets/BrownPrayHands.png");
+  HandsImage = loadImage("assets/Hands.png");
   BoulderImage = loadImage("assets/Boulder.png");
 
   noteFiles.forEach((file) => {
@@ -736,7 +736,7 @@ function drawLifeIcons() {
     const x = 305 + i * 34;
     const y = 68;
 
-    if (BrownPrayHandsImage && BrownPrayHandsImage.width > 0) {
+    if (HandsImage && HandsImage.width > 0) {
       push();
 
       if (i >= lives) {
@@ -746,7 +746,7 @@ function drawLifeIcons() {
       }
 
       image(
-        BrownPrayHandsImage,
+        HandsImage,
         x,
         y,
         28,
@@ -907,7 +907,7 @@ function openCharacterSelect() {
 }
 
 function drawCharacterSelectScreen() {
-  drawHeader("CHOOSE PLAYER");
+  drawHeader("CHOOSE YOUR PLAYER");
   drawBackButton();
 
   const elapsed =

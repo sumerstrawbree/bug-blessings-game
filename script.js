@@ -841,7 +841,7 @@ function drawStartScreen() {
   text(
     "BEST: " + highScore,
     200,
-    316
+    320
   );
 
   drawButton("START", 115, 350, 170, 36);
@@ -923,12 +923,12 @@ function drawCharacterSelectScreen() {
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(18);
+  textSize(19);
 
   text(
-    "TIME LEFT: " + secondsLeft,
+    secondsLeft,
     200,
-    320
+    315
   );
 
   const cardXs = [45, 215];
@@ -1014,10 +1014,10 @@ function drawDifficultyScreen() {
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(18);
+  textSize(19);
 
   text(
-    "TIME LEFT: " + secondsLeft,
+    secondsLeft,
     200,
     336
   );
@@ -1659,7 +1659,7 @@ function drawGameOverScreen() {
   text(
     gameOverReason === "time"
       ? "You made it to the end!"
-      : "You hit 3 boulders!",
+      : "Mission failed!",
     200,
     235
   );

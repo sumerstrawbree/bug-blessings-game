@@ -54,12 +54,14 @@ const AUDIO_FILES = {
   menu: "audio/Difficulty_DirectionsScreen.mp3",
   gameplay: "audio/GamePlay.mp3",
   effect: "audio/Effect.mp3",
-  coin: "audio/Coin.mp3"
+  coin: "audio/Coin.mp3",
+  rock: "audio/Rock.mp3"
 };
 
 let backgroundAudio = null;
 let effectAudio = null;
 let coinAudio = null;
+let rockAudio = null;
 
 let currentAudioKey = null;
 let backgroundAudioPaused = false;
@@ -237,9 +239,16 @@ function setupAudio() {
   coinAudio.preload = "auto";
   coinAudio.playsInline = true;
 
+  rockAudio = new Audio(AUDIO_FILES.rock);
+  rockAudio.loop = false;
+  rockAudio.volume = 0.8;
+  rockAudio.preload = "auto";
+  rockAudio.playsInline = true;
+
   backgroundAudio.load();
   effectAudio.load();
   coinAudio.load();
+  rockAudio.load();
 }
 
 /* MOBILE AUDIO UNLOCKING */
@@ -251,7 +260,7 @@ function unlockAudio() {
 
   audioUnlocking = true;
 
-  const sounds = [effectAudio, coinAudio];
+  const sounds = [effectAudio, coinAudio, rockAudio];
 
   Promise.all(
     sounds.map((audio) => unlockSoundEffect(audio))
@@ -459,6 +468,30 @@ function playCoinSound() {
   if (playPromise !== undefined) {
     playPromise.catch((error) => {
       console.log("Coin sound could not play.", error);
+    });
+  }
+}
+
+/* BOULDER HIT SOUND */
+
+function playRockSound() {
+  if (!rockAudio) {
+    return;
+  }
+
+  rockAudio.pause();
+
+  try {
+    rockAudio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
+
+  const playPromise = rockAudio.play();
+
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Rock sound could not play.", error);
     });
   }
 }
@@ -1336,6 +1369,8 @@ function updateAndDrawBoulders() {
 
     if (isBoulderCaught(boulder)) {
       fallingBoulders.splice(i, 1);
+
+      playRockSound();
 
       lives -= 1;
       comboStreak = 0;

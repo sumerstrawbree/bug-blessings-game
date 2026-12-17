@@ -923,12 +923,12 @@ function drawCharacterSelectScreen() {
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(11);
+  textSize(18);
 
   text(
     "TIME LEFT: " + secondsLeft,
     200,
-    98
+    315
   );
 
   const cardXs = [45, 215];
@@ -1014,12 +1014,12 @@ function drawDifficultyScreen() {
   fill(COLORS.red);
   noStroke();
   textStyle(BOLD);
-  textSize(12);
+  textSize(18);
 
   text(
     "TIME LEFT: " + secondsLeft,
     200,
-    98
+    331
   );
 
   const choices = [

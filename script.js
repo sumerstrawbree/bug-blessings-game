@@ -5,9 +5,9 @@ const STARTING_LIVES = 3;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
 
 const COLORS = {
-  white: "#FFFFFF",
-  black: "#111111",
-  red: "#D62828",
+  white: "#ffffff",
+  black: "#000000",
+  red: "#ff0000",
   paleRed: "#FCE8E8",
   gray: "#666666",
   lightGray: "#EDEDED"

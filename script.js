@@ -744,7 +744,6 @@ function drawIconButton(symbol, x, y, size) {
     text("↻", x + size / 2, y + size / 2 - 1);
 
   } else {
-    // Manually drawn white continue triangle.
     noStroke();
     fill(COLORS.white);
 
@@ -775,7 +774,7 @@ function drawPauseIcon() {
 
 function drawLifeIcons() {
   for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 295 + i * 38;
+    const x = 298 + i * 38;
     const y = 68;
 
     if (AngelImage && AngelImage.width > 0) {
@@ -824,8 +823,8 @@ function drawHeader(subtitle) {
   }
 
   stroke(COLORS.red);
-  strokeWeight(4);
-  line(95, 82, 305, 82);
+  strokeWeight(3);
+  line(95, 65, 305, 65);
 }
 
 /* BACK BUTTON */
@@ -937,8 +936,6 @@ function positionVisibleCharacters() {
   if (!gameCanvas || !characterElements.length) {
     return;
   }
-
-  // Positions are refreshed by drawCharacterImage().
 }
 
 /* CHARACTER SELECTION */
@@ -949,7 +946,9 @@ function openCharacterSelect() {
 }
 
 function drawCharacterSelectScreen() {
-  drawHeader("CHOOSE YOUR PLAYER");
+  // Keep the game title at the top.
+  // The selection heading is positioned above the NEXT button.
+  drawHeader();
   drawBackButton();
 
   const elapsed =
@@ -962,19 +961,9 @@ function drawCharacterSelectScreen() {
     )
   );
 
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(25);
-
-  text(
-    secondsLeft,
-    200,
-    315
-  );
-
   const cardXs = [45, 215];
 
+  // Move the character selection boxes upward.
   for (let i = 0; i < 2; i++) {
     stroke(
       selectedCharacter === i
@@ -992,14 +981,14 @@ function drawCharacterSelectScreen() {
         : COLORS.white
     );
 
-    rect(cardXs[i], 112, 140, 190, 14);
+    rect(cardXs[i], 95, 140, 165, 14);
 
     drawCharacterImage(
       i,
       cardXs[i] + 70,
-      190,
+      160,
       125,
-      145
+      120
     );
 
     noStroke();
@@ -1010,7 +999,7 @@ function drawCharacterSelectScreen() {
     text(
       characterNames[i],
       cardXs[i] + 70,
-      270
+      230
     );
 
     if (selectedCharacter === i) {
@@ -1020,11 +1009,31 @@ function drawCharacterSelectScreen() {
       text(
         "SELECTED",
         cardXs[i] + 70,
-        288
+        245
       );
     }
   }
 
+  // Place the heading directly above the countdown and NEXT button.
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(15);
+
+  text("CHOOSE PLAYER", 200, 290);
+
+  // Black 5-second countdown.
+  fill(COLORS.black);
+  textSize(23);
+
+  text(
+    secondsLeft,
+    200,
+    313
+  );
+
+  // Keep the NEXT button in its original position.
   drawButton("NEXT", 115, 330, 170, 38);
 
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
@@ -1040,7 +1049,9 @@ function openDifficultySelect() {
 }
 
 function drawDifficultyScreen() {
-  drawHeader("CHOOSE YOUR DIFFICULTY");
+  // Keep the game title at the top.
+  // The selection heading is positioned above the START button.
+  drawHeader();
   drawBackButton();
 
   const elapsed =
@@ -1053,32 +1064,22 @@ function drawDifficultyScreen() {
     )
   );
 
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(25);
-
-  text(
-    secondsLeft,
-    200,
-    315
-  );
-
+  // Move all three difficulty boxes upward.
   const choices = [
     {
       name: "EASY",
       detail: "90 seconds",
-      y: 112
+      y: 95
     },
     {
       name: "MEDIUM",
       detail: "60 seconds",
-      y: 179
+      y: 150
     },
     {
-      name: "HARD",
+      name: "DIFFICULT",
       detail: "45 seconds",
-      y: 246
+      y: 205
     }
   ];
 
@@ -1090,14 +1091,14 @@ function drawDifficultyScreen() {
     strokeWeight(selected ? 3 : 1);
 
     fill(selected ? COLORS.paleRed : COLORS.white);
-    rect(65, choice.y, 270, 50, 12);
+    rect(65, choice.y, 270, 45, 12);
 
     noStroke();
     fill(COLORS.black);
     textStyle(BOLD);
     textSize(17);
 
-    text(choice.name, 200, choice.y + 17);
+    text(choice.name, 200, choice.y + 15);
 
     textStyle(NORMAL);
     textSize(11);
@@ -1105,10 +1106,30 @@ function drawDifficultyScreen() {
     text(
       choice.detail,
       200,
-      choice.y + 36
+      choice.y + 33
     );
   });
 
+  // Place the heading directly above the countdown and START button.
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(15);
+
+  text("CHOOSE DIFFICULTY", 200, 290);
+
+  // Black 5-second countdown.
+  fill(COLORS.black);
+  textSize(23);
+
+  text(
+    secondsLeft,
+    200,
+    313
+  );
+
+  // Keep the START button in its original position.
   drawButton("START", 115, 330, 170, 38);
 
   if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
@@ -1119,7 +1140,6 @@ function drawDifficultyScreen() {
 /* LOADING SCREEN */
 
 function drawLoadingScreen() {
-  drawHeader("GET READY");
 
   fill(COLORS.black);
   noStroke();
@@ -1159,7 +1179,6 @@ function drawLoadingScreen() {
 /* PREPARATION COUNTDOWN */
 
 function drawPreparationScreen() {
-  // Show the pause button during the entire countdown.
   drawGameplayHUD(true);
   drawPlayer();
 
@@ -1460,12 +1479,10 @@ function updateTimer() {
 /* GAMEPLAY HUD */
 
 function drawGameplayHUD(showPause) {
-  // Top black bar.
   noStroke();
   fill(COLORS.black);
   rect(0, 0, width, 48);
 
-  // Enlarged timer centered on the black bar.
   const secs = ceil(remainingTime);
 
   fill(
@@ -1486,7 +1503,6 @@ function drawGameplayHUD(showPause) {
     24
   );
 
-  // Blessings won below the black bar, on the left.
   fill(COLORS.black);
   noStroke();
   textStyle(BOLD);
@@ -1498,10 +1514,8 @@ function drawGameplayHUD(showPause) {
     68
   );
 
-  // Enlarged prayer-hands icons below the black bar.
   drawLifeIcons();
 
-  // Pause button remains inside the black bar.
   if (showPause) {
     drawPauseIcon();
   }
@@ -1582,22 +1596,9 @@ function updateAndDrawNotes() {
     } else if (
       note.y - note.size / 2 > height
     ) {
+      // Falling notes disappear without a penalty.
+      // They do not remove lives or reset the combo.
       fallingNotes.splice(i, 1);
-
-      lives -= 1;
-      comboStreak = 0;
-
-      floatingMessages.push({
-        text: "MISSED!",
-        x: constrain(note.x, 45, 355),
-        y: 345,
-        until: millis() + 750
-      });
-
-      if (lives <= 0) {
-        endGame("lives");
-        return;
-      }
     }
   }
 }
@@ -1836,7 +1837,8 @@ function handlePointerPress(x, y) {
     openCharacterSelect();
 
   } else if (gameState === "characterSelect") {
-    if (y > 112 && y < 302) {
+    // Updated hit area for the raised character selection boxes.
+    if (y > 95 && y < 260) {
       if (x > 45 && x < 185) {
         selectedCharacter = 0;
       }
@@ -1854,12 +1856,13 @@ function handlePointerPress(x, y) {
     }
 
   } else if (gameState === "difficultySelect") {
+    // Updated hit areas for the raised difficulty boxes.
     if (x > 65 && x < 335) {
-      if (y > 115 && y < 173) {
+      if (y > 95 && y < 140) {
         selectedDifficulty = "easy";
-      } else if (y > 190 && y < 248) {
+      } else if (y > 150 && y < 195) {
         selectedDifficulty = "medium";
-      } else if (y > 265 && y < 323) {
+      } else if (y > 205 && y < 250) {
         selectedDifficulty = "hard";
       }
     }
@@ -1941,7 +1944,6 @@ function resumeGame() {
     const pauseDuration = millis() - pausedAt;
 
     if (pausedFromPreparation) {
-      // Preserve the exact countdown position.
       preparationStartedAt += pauseDuration;
 
       gameState = "preparation";

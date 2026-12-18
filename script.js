@@ -775,7 +775,7 @@ function drawPauseIcon() {
 
 function drawLifeIcons() {
   for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 305 + i * 34;
+    const x = 305 + i * 40;
     const y = 68;
 
     if (AngelImage && AngelImage.width > 0) {
@@ -791,8 +791,8 @@ function drawLifeIcons() {
         AngelImage,
         x,
         y,
-        28,
-        28
+        34,
+        34
       );
 
       pop();
@@ -883,10 +883,10 @@ function drawStartScreen() {
   text(
     "BEST: " + highScore,
     200,
-    320
+    310
   );
 
-  drawButton("START", 115, 350, 170, 36);
+  drawButton("START", 115, 330, 170, 38);
 }
 
 /* ANIMATED CHARACTER GIFS */
@@ -1040,7 +1040,7 @@ function openDifficultySelect() {
 }
 
 function drawDifficultyScreen() {
-  drawHeader("DIFFICULTY");
+  drawHeader("CHOOSE YOUR DIFFICULTY");
   drawBackButton();
 
   const elapsed =

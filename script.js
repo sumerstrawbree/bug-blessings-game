@@ -1069,7 +1069,7 @@ function drawDifficultyScreen() {
     {
       name: "EASY",
       detail: "90 seconds",
-      y: 95
+      y: 90
     },
     {
       name: "MEDIUM",
@@ -1079,7 +1079,7 @@ function drawDifficultyScreen() {
     {
       name: "DIFFICULT",
       detail: "45 seconds",
-      y: 205
+      y: 210
     }
   ];
 
@@ -1091,14 +1091,14 @@ function drawDifficultyScreen() {
     strokeWeight(selected ? 3 : 1);
 
     fill(selected ? COLORS.paleRed : COLORS.white);
-    rect(65, choice.y, 270, 45, 12);
+    rect(65, choice.y, 270, 55, 12);
 
     noStroke();
     fill(COLORS.black);
     textStyle(BOLD);
     textSize(17);
 
-    text(choice.name, 200, choice.y + 15);
+    text(choice.name, 200, choice.y + 19);
 
     textStyle(NORMAL);
     textSize(11);
@@ -1106,7 +1106,7 @@ function drawDifficultyScreen() {
     text(
       choice.detail,
       200,
-      choice.y + 33
+      choice.y + 38
     );
   });
 
@@ -1439,8 +1439,6 @@ function playGame() {
       boulderSpawnInterval * random(0.8, 1.2);
   }
 
-  drawGameplayHUD(true);
-
   updateAndDrawNotes();
 
   if (gameState !== "playing") {
@@ -1455,6 +1453,9 @@ function playGame() {
 
   drawPlayer();
   drawFloatingMessages();
+
+  // Draw HUD last so it stays in front of falling objects.
+  drawGameplayHUD(true);
 }
 
 /* TIMER */
@@ -1857,12 +1858,12 @@ function handlePointerPress(x, y) {
 
   } else if (gameState === "difficultySelect") {
     // Updated hit areas for the raised difficulty boxes.
-    if (x > 65 && x < 335) {
-      if (y > 95 && y < 140) {
+    if (x > 130 && x < 270) {
+      if (y > 90 && y < 145) {
         selectedDifficulty = "easy";
-      } else if (y > 150 && y < 195) {
+      } else if (y > 150 && y < 205) {
         selectedDifficulty = "medium";
-      } else if (y > 205 && y < 250) {
+      } else if (y > 210 && y < 265) {
         selectedDifficulty = "hard";
       }
     }

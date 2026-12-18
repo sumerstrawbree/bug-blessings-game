@@ -885,7 +885,7 @@ function drawStartScreen() {
     310
   );
 
-  drawButton("START", 115, 330, 170, 38);
+  drawButton("PLAY", 115, 330, 170, 38);
 }
 
 /* ANIMATED CHARACTER GIFS */
@@ -1802,7 +1802,7 @@ function exitToHome() {
 
 function handlePointerPress(x, y) {
   if (
-    millis() - lastPointerActionTime < 180
+    millis() - lastPointerActionTime < 100
   ) {
     return;
   }
@@ -1830,12 +1830,13 @@ function handlePointerPress(x, y) {
     return;
   }
 
-  if (
+if (
     gameState === "start" &&
-    x > 115 && x < 285 &&
-    y > 350 && y < 386
+    x >= 115 && x <= 285 &&
+    y >= 330 && y <= 368
   ) {
     openCharacterSelect();
+    return;
 
   } else if (gameState === "characterSelect") {
     // Updated hit area for the raised character selection boxes.

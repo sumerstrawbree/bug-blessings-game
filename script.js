@@ -775,7 +775,7 @@ function drawPauseIcon() {
 
 function drawLifeIcons() {
   for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 300 + i * 38;
+    const x = 298 + i * 38;
     const y = 68;
 
     if (AngelImage && AngelImage.width > 0) {

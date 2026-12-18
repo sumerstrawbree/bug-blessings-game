@@ -997,9 +997,9 @@ function drawCharacterSelectScreen() {
     drawCharacterImage(
       i,
       cardXs[i] + 70,
-      195,
-      100,
-      120
+      190,
+      125,
+      145
     );
 
     noStroke();

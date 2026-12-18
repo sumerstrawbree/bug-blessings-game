@@ -35,7 +35,7 @@ const noteFiles = [
 
 let HomeFadeImage;
 let BUGLogoImage;
-let HandsImage;
+let AngelImage;
 let BoulderImage;
 
 let characterElements = [];
@@ -145,7 +145,7 @@ function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
   HomeFadeImage = loadImage("assets/HomeFade.png");
 
-  HandsImage = loadImage("assets/Hands.png");
+  AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
 
   noteFiles.forEach((file) => {
@@ -778,7 +778,7 @@ function drawLifeIcons() {
     const x = 305 + i * 34;
     const y = 68;
 
-    if (HandsImage && HandsImage.width > 0) {
+    if (AngelImage && AngelImage.width > 0) {
       push();
 
       if (i >= lives) {
@@ -788,7 +788,7 @@ function drawLifeIcons() {
       }
 
       image(
-        HandsImage,
+        AngelImage,
         x,
         y,
         28,

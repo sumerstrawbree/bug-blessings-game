@@ -123,7 +123,7 @@ let characterSelectionStartedAt = 0;
 let difficultySelectionStartedAt = 0;
 let pausedAt = 0;
 
-const CHARACTER_SELECTION_DURATION = 10000;
+const CHARACTER_SELECTION_DURATION = 5000;
 const DIFFICULTY_SELECTION_DURATION = 5000;
 
 const GET_READY_DURATION = 1000;
@@ -962,10 +962,10 @@ function drawCharacterSelectScreen() {
     )
   );
 
-  fill(COLORS.red);
+  fill(COLORS.black);
   noStroke();
   textStyle(BOLD);
-  textSize(20);
+  textSize(25);
 
   text(
     secondsLeft,
@@ -1053,32 +1053,32 @@ function drawDifficultyScreen() {
     )
   );
 
-  fill(COLORS.red);
+  fill(COLORS.black);
   noStroke();
   textStyle(BOLD);
-  textSize(20);
+  textSize(25);
 
   text(
     secondsLeft,
     200,
-    336
+    315
   );
 
   const choices = [
     {
       name: "EASY",
       detail: "90 seconds",
-      y: 115
+      y: 112
     },
     {
       name: "MEDIUM",
       detail: "60 seconds",
-      y: 190
+      y: 179
     },
     {
       name: "HARD",
       detail: "45 seconds",
-      y: 265
+      y: 246
     }
   ];
 
@@ -1090,14 +1090,14 @@ function drawDifficultyScreen() {
     strokeWeight(selected ? 3 : 1);
 
     fill(selected ? COLORS.paleRed : COLORS.white);
-    rect(65, choice.y, 270, 58, 12);
+    rect(65, choice.y, 270, 50, 12);
 
     noStroke();
     fill(COLORS.black);
     textStyle(BOLD);
     textSize(17);
 
-    text(choice.name, 200, choice.y + 19);
+    text(choice.name, 200, choice.y + 17);
 
     textStyle(NORMAL);
     textSize(11);
@@ -1105,11 +1105,11 @@ function drawDifficultyScreen() {
     text(
       choice.detail,
       200,
-      choice.y + 40
+      choice.y + 36
     );
   });
 
-  drawButton("START", 115, 345, 170, 38);
+  drawButton("START", 115, 330, 170, 38);
 
   if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
     beginGame();

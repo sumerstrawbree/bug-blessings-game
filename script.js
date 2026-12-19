@@ -804,7 +804,7 @@ function drawLifeIcons() {
   }
 }
 
-/* GAME HEADER */
+/* GAME HEADER - NO RED UNDERLINE */
 
 function drawHeader(subtitle) {
   fill(COLORS.black);
@@ -942,8 +942,6 @@ function openCharacterSelect() {
 }
 
 function drawCharacterSelectScreen() {
-  // Keep the game title at the top.
-  // The selection heading is positioned above the NEXT button.
   drawHeader();
   drawBackButton();
 
@@ -959,7 +957,6 @@ function drawCharacterSelectScreen() {
 
   const cardXs = [45, 215];
 
-  // Move the character selection boxes upward.
   for (let i = 0; i < 2; i++) {
     stroke(
       selectedCharacter === i
@@ -1010,7 +1007,6 @@ function drawCharacterSelectScreen() {
     }
   }
 
-  // Place the heading directly above the countdown and NEXT button.
   noStroke();
   fill(COLORS.black);
   textFont("Arial");
@@ -1019,7 +1015,6 @@ function drawCharacterSelectScreen() {
 
   text("CHOOSE PLAYER", 200, 290);
 
-  // Black 5-second countdown.
   fill(COLORS.black);
   textSize(23);
 
@@ -1029,7 +1024,6 @@ function drawCharacterSelectScreen() {
     313
   );
 
-  // Keep the NEXT button in its original position.
   drawButton("NEXT", 115, 330, 170, 38);
 
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
@@ -1045,8 +1039,6 @@ function openDifficultySelect() {
 }
 
 function drawDifficultyScreen() {
-  // Keep the game title at the top.
-  // The selection heading is positioned above the START button.
   drawHeader();
   drawBackButton();
 
@@ -1060,20 +1052,25 @@ function drawDifficultyScreen() {
     )
   );
 
-  // Move all three difficulty boxes upward.
+  // Each difficulty has its own selection key.
+  // DIFFICULT correctly uses "hard".
+
   const choices = [
     {
       name: "EASY",
+      key: "easy",
       detail: "90 seconds",
       y: 90
     },
     {
       name: "MEDIUM",
+      key: "medium",
       detail: "60 seconds",
       y: 150
     },
     {
       name: "DIFFICULT",
+      key: "hard",
       detail: "45 seconds",
       y: 210
     }
@@ -1081,20 +1078,38 @@ function drawDifficultyScreen() {
 
   choices.forEach((choice) => {
     const selected =
-      selectedDifficulty === choice.name.toLowerCase();
+      selectedDifficulty === choice.key;
 
-    stroke(selected ? COLORS.red : COLORS.black);
-    strokeWeight(selected ? 3 : 1);
+    stroke(
+      selected ? COLORS.red : COLORS.black
+    );
 
-    fill(selected ? COLORS.paleRed : COLORS.white);
-    rect(65, choice.y, 270, 55, 12);
+    strokeWeight(
+      selected ? 3 : 1
+    );
+
+    fill(
+      selected ? COLORS.paleRed : COLORS.white
+    );
+
+    rect(
+      65,
+      choice.y,
+      270,
+      55,
+      12
+    );
 
     noStroke();
     fill(COLORS.black);
     textStyle(BOLD);
     textSize(17);
 
-    text(choice.name, 200, choice.y + 19);
+    text(
+      choice.name,
+      200,
+      choice.y + 19
+    );
 
     textStyle(NORMAL);
     textSize(11);
@@ -1106,7 +1121,6 @@ function drawDifficultyScreen() {
     );
   });
 
-  // Place the heading directly above the countdown and START button.
   noStroke();
   fill(COLORS.black);
   textFont("Arial");
@@ -1115,7 +1129,6 @@ function drawDifficultyScreen() {
 
   text("CHOOSE DIFFICULTY", 200, 290);
 
-  // Black 5-second countdown.
   fill(COLORS.black);
   textSize(23);
 
@@ -1125,7 +1138,6 @@ function drawDifficultyScreen() {
     313
   );
 
-  // Keep the START button in its original position.
   drawButton("START", 115, 330, 170, 38);
 
   if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
@@ -1136,7 +1148,6 @@ function drawDifficultyScreen() {
 /* LOADING SCREEN */
 
 function drawLoadingScreen() {
-
   fill(COLORS.black);
   noStroke();
   textSize(15);
@@ -1450,7 +1461,6 @@ function playGame() {
   drawPlayer();
   drawFloatingMessages();
 
-  // Draw HUD last so it stays in front of falling objects.
   drawGameplayHUD(true);
 }
 
@@ -1506,7 +1516,7 @@ function drawGameplayHUD(showPause) {
   textSize(14);
 
   text(
-    "BLESSINGS RECIEVED: " + score,
+    "BLESSINGS RECEIVED" + score,
     80,
     68
   );
@@ -1593,8 +1603,6 @@ function updateAndDrawNotes() {
     } else if (
       note.y - note.size / 2 > height
     ) {
-      // Falling notes disappear without a penalty.
-      // They do not remove lives or reset the combo.
       fallingNotes.splice(i, 1);
     }
   }
@@ -1663,7 +1671,7 @@ function drawPauseScreen() {
   textStyle(BOLD);
   textSize(27);
 
-  text("PAUSED", 200, 150);
+  text("PAUSED", 200, 155);
 
   drawIconButton("X", 88, 215, 52);
   drawIconButton("RESTART", 174, 215, 52);
@@ -1690,40 +1698,63 @@ function drawGameOverScreen() {
     140
   );
 
-  // BLESSINGS RECEIVED
+  // BLESSINGS AND RECEIVED ON SEPARATE LINES
+
   textSize(15);
+
   text(
-    "BLESSINGS RECEIVED:",
+    "BLESSINGS",
     200,
-    180
+    169
   );
 
-  // TOTAL SCORE
-  textSize(18);
+  text(
+    "RECEIVED:",
+    200,
+    188
+  );
+
+  // TOTAL SCORE DIRECTLY UNDER THE LABEL
+
+  textSize(19);
+
   text(
     score,
     200,
-    203
+    211
   );
 
   // BEST SCORE LABEL
+
   textSize(14);
+
   text(
     "BEST:",
     200,
-    235
+    239
   );
 
-  // BEST SCORE
-  textSize(17);
+  // BEST SCORE DIRECTLY UNDER THE LABEL
+
+  textSize(19);
+
   text(
     highScore,
     200,
-    257
+    259
   );
 
-  // BUTTONS
-  drawButton("RESTART", 105, 275, 190, 34);
+  // RESTART BUTTON
+
+  drawButton(
+    "RESTART",
+    105,
+    275,
+    190,
+    34
+  );
+
+  // CHANGE PLAYER BUTTON
 
   drawButton(
     "CHANGE PLAYER",
@@ -1841,16 +1872,20 @@ function handlePointerPress(x, y) {
     return;
   }
 
-if (
+  /* HOME SCREEN */
+
+  if (
     gameState === "start" &&
     x >= 115 && x <= 285 &&
     y >= 330 && y <= 368
   ) {
     openCharacterSelect();
     return;
+  }
 
-  } else if (gameState === "characterSelect") {
-    // Updated hit area for the raised character selection boxes.
+  /* CHARACTER SELECTION */
+
+  else if (gameState === "characterSelect") {
     if (y > 95 && y < 260) {
       if (x > 45 && x < 185) {
         selectedCharacter = 0;
@@ -1867,27 +1902,37 @@ if (
     ) {
       openDifficultySelect();
     }
+  }
 
-  } else if (gameState === "difficultySelect") {
-    // Updated hit areas for the raised difficulty boxes.
-    if (x > 130 && x < 270) {
-      if (y > 90 && y < 145) {
+  /* DIFFICULTY SELECTION */
+
+  else if (gameState === "difficultySelect") {
+
+    // Full-width hitboxes for all difficulty choices.
+
+    if (x >= 65 && x <= 335) {
+      if (y >= 90 && y <= 145) {
         selectedDifficulty = "easy";
-      } else if (y > 150 && y < 205) {
+
+      } else if (y >= 150 && y <= 205) {
         selectedDifficulty = "medium";
-      } else if (y > 210 && y < 265) {
+
+      } else if (y >= 210 && y <= 265) {
         selectedDifficulty = "hard";
       }
     }
 
     if (
       x > 115 && x < 285 &&
-      y > 345 && y < 390
+      y > 330 && y < 370
     ) {
       beginGame();
     }
+  }
 
-  } else if (
+  /* PAUSE BUTTON */
+
+  else if (
     (
       gameState === "playing" ||
       gameState === "preparation"
@@ -1896,8 +1941,11 @@ if (
     y >= 5 && y <= 43
   ) {
     pauseGame();
+  }
 
-  } else if (gameState === "paused") {
+  /* PAUSE SCREEN */
+
+  else if (gameState === "paused") {
     if (
       x >= 88 && x <= 140 &&
       y >= 215 && y <= 267
@@ -1916,17 +1964,20 @@ if (
     ) {
       resumeGame();
     }
+  }
 
-  } else if (gameState === "gameover") {
+  /* GAME OVER SCREEN */
+
+  else if (gameState === "gameover") {
     if (
       x > 105 && x < 295 &&
-      y > 270 && y < 302
+      y > 270 && y < 309
     ) {
       restartGame();
 
     } else if (
       x > 85 && x < 315 &&
-      y > 310 && y < 340
+      y > 310 && y < 347
     ) {
       openCharacterSelect();
     }

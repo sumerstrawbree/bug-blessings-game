@@ -1510,7 +1510,7 @@ function drawGameplayHUD(showPause) {
   textSize(14);
 
   text(
-    "BLESSINGS WON: " + score,
+    "BLESSINGS RECIEVED: " + score,
     80,
     68
   );

@@ -1695,10 +1695,10 @@ function drawGameOverScreen() {
   );
 
   textSize(16);
-  text("BLESSINGS RECIEVED: " + score, 235, 175);
+  text("BLESSINGS RECIEVED: " + score, 200, 180);
 
   textSize(13);
-  text("Best: " + highScore, 200, 205);
+  text("Best: " + highScore, 200, 210);
 
   textStyle(NORMAL);
   textSize(11);
@@ -1709,17 +1709,17 @@ function drawGameOverScreen() {
       ? "You made it to the end!"
       : "Try again!",
     200,
-    235
+    240
   );
 
-  drawButton("RESTART", 105, 270, 190, 32);
+  drawButton("RESTART", 105, 275, 190, 34);
 
   drawButton(
     "CHANGE PLAYER",
     85,
-    310,
+    315,
     230,
-    30,
+    32,
     false
   );
 }

@@ -1695,7 +1695,7 @@ function drawGameOverScreen() {
   );
 
   textSize(16);
-  text("BLESSINGS RECIEVED: " + score, 220, 175);
+  text("BLESSINGS RECIEVED: " + score, 235, 175);
 
   textSize(13);
   text("Best: " + highScore, 200, 205);

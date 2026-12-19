@@ -821,10 +821,6 @@ function drawHeader(subtitle) {
     fill(COLORS.gray);
     text(subtitle, 200, 62);
   }
-
-  stroke(COLORS.red);
-  strokeWeight(3);
-  line(95, 80, 305, 80);
 }
 
 /* BACK BUTTON */

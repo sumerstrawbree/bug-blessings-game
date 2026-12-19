@@ -1667,7 +1667,7 @@ function drawPauseScreen() {
   textStyle(BOLD);
   textSize(27);
 
-  text("PAUSED", 200, 155);
+  text("PAUSED", 200, 150);
 
   drawIconButton("X", 88, 215, 52);
   drawIconButton("RESTART", 174, 215, 52);

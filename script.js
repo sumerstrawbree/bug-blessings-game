@@ -1707,7 +1707,7 @@ function drawGameOverScreen() {
   text(
     gameOverReason === "time"
       ? "You made it to the end!"
-      : "Mission failed!",
+      : "Try again!",
     200,
     235
   );

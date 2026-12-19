@@ -813,18 +813,18 @@ function drawHeader(subtitle) {
   textStyle(BOLD);
   textSize(25);
 
-  text(GAME_TITLE, 200, 43);
+  text(GAME_TITLE, 200, 35);
 
   if (subtitle) {
     textStyle(NORMAL);
     textSize(12);
     fill(COLORS.gray);
-    text(subtitle, 200, 68);
+    text(subtitle, 200, 62);
   }
 
   stroke(COLORS.red);
   strokeWeight(3);
-  line(95, 65, 305, 65);
+  line(95, 80, 305, 80);
 }
 
 /* BACK BUTTON */
@@ -1684,14 +1684,14 @@ function drawGameOverScreen() {
   fill(COLORS.black);
   noStroke();
   textStyle(BOLD);
-  textSize(gameOverReason === "time" ? 25 : 26);
+  textSize(26);
 
   text(
     gameOverReason === "time"
-      ? "WELL DONE!"
+      ? "WELL DONE"
       : "GAME OVER",
     200,
-    135
+    140
   );
 
   textSize(16);

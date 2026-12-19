@@ -1688,30 +1688,45 @@ function drawGameOverScreen() {
 
   text(
     gameOverReason === "time"
-      ? "WELL DONE"
+      ? "WELL DONE!"
       : "GAME OVER",
     200,
     140
   );
 
-  textSize(16);
-  text("BLESSINGS RECIEVED: " + score, 200, 180);
-
-  textSize(13);
-  text("Best: " + highScore, 200, 210);
-
-  textStyle(NORMAL);
-  textSize(11);
-  fill(COLORS.gray);
-
+  // BLESSINGS RECEIVED
+  textSize(15);
   text(
-    gameOverReason === "time"
-      ? "You made it to the end!"
-      : "Try again!",
+    "BLESSINGS RECEIVED:",
     200,
-    240
+    180
   );
 
+  // TOTAL SCORE
+  textSize(18);
+  text(
+    score,
+    200,
+    203
+  );
+
+  // BEST SCORE LABEL
+  textSize(14);
+  text(
+    "BEST:",
+    200,
+    235
+  );
+
+  // BEST SCORE
+  textSize(17);
+  text(
+    highScore,
+    200,
+    257
+  );
+
+  // BUTTONS
   drawButton("RESTART", 105, 275, 190, 34);
 
   drawButton(

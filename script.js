@@ -123,8 +123,8 @@ let characterSelectionStartedAt = 0;
 let difficultySelectionStartedAt = 0;
 let pausedAt = 0;
 
-const CHARACTER_SELECTION_DURATION = 5000;
-const DIFFICULTY_SELECTION_DURATION = 5000;
+const CHARACTER_SELECTION_DURATION = 10000;
+const DIFFICULTY_SELECTION_DURATION = 10000;
 
 const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;

@@ -1,4 +1,3 @@
-
 /* BLESS UP GOD GAME */
 
 const GAME_TITLE = "BLESS UP GOD";
@@ -24,12 +23,7 @@ const characterNames = [
   "PLAYER 2"
 ];
 
-const noteFiles = [
-  "assets/16thNote.png",
-  "assets/8thNote.png",
-  "assets/QuarterNote.png",
-  "assets/2QuarterNote.png"
-];
+const coinFile = "assets/Coin.png";
 
 /* ASSETS */
 
@@ -37,9 +31,9 @@ let HomeFadeImage;
 let BUGLogoImage;
 let AngelImage;
 let BoulderImage;
+let coinImage;
 
 let characterElements = [];
-let noteImages = [];
 
 /* INTRO LOADING */
 
@@ -148,9 +142,7 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
 
-  noteFiles.forEach((file) => {
-    noteImages.push(loadImage(file));
-  });
+  coinImage = loadImage(coinFile);
 }
 
 /* INITIALIZE GAME */
@@ -1052,9 +1044,6 @@ function drawDifficultyScreen() {
     )
   );
 
-  // Each difficulty has its own selection key.
-  // DIFFICULT correctly uses "hard".
-
   const choices = [
     {
       name: "EASY",
@@ -1303,26 +1292,12 @@ function movePlayer() {
   );
 }
 
-/* NOTE SPAWNING */
+/* COIN SPAWNING */
 
 function spawnNote() {
-  const activeTypes = fallingNotes.map(
-    (note) => note.type
-  );
-
-  const availableTypes = [0, 1, 2, 3].filter(
-    (type) => !activeTypes.includes(type)
-  );
-
-  if (availableTypes.length === 0) {
-    return;
-  }
-
-  const type = random(availableTypes);
-  const size = type === 3 ? 43 : 38;
+  const size = 40;
 
   fallingNotes.push({
-    type,
     x: random(28, width - 28),
     y: -size,
     size,
@@ -1528,7 +1503,7 @@ function drawGameplayHUD(showPause) {
   }
 }
 
-/* NOTE MOVEMENT AND COLLISION */
+/* COIN MOVEMENT AND COLLISION */
 
 function updateAndDrawNotes() {
   for (
@@ -1540,11 +1515,9 @@ function updateAndDrawNotes() {
 
     note.y += note.speed;
 
-    const img = noteImages[note.type];
-
-    if (img && img.width > 0) {
+    if (coinImage && coinImage.width > 0) {
       image(
-        img,
+        coinImage,
         note.x,
         note.y,
         note.size,
@@ -1553,8 +1526,11 @@ function updateAndDrawNotes() {
     } else {
       fill(COLORS.black);
       noStroke();
-      textSize(28);
-      text("♪", note.x, note.y);
+      circle(
+        note.x,
+        note.y,
+        note.size
+      );
     }
 
     if (isNoteCaught(note)) {
@@ -1608,7 +1584,7 @@ function updateAndDrawNotes() {
   }
 }
 
-/* NOTE COLLISION DETECTION */
+/* COIN COLLISION DETECTION */
 
 function isNoteCaught(note) {
   const playerLeft = player.x - 43;
@@ -1698,8 +1674,6 @@ function drawGameOverScreen() {
     140
   );
 
-  // BLESSINGS AND RECEIVED ON SEPARATE LINES
-
   textSize(15);
 
   text(
@@ -1714,8 +1688,6 @@ function drawGameOverScreen() {
     188
   );
 
-  // TOTAL SCORE DIRECTLY UNDER THE LABEL
-
   textSize(19);
 
   text(
@@ -1723,8 +1695,6 @@ function drawGameOverScreen() {
     200,
     211
   );
-
-  // BEST SCORE LABEL
 
   textSize(14);
 
@@ -1734,8 +1704,6 @@ function drawGameOverScreen() {
     239
   );
 
-  // BEST SCORE DIRECTLY UNDER THE LABEL
-
   textSize(19);
 
   text(
@@ -1744,8 +1712,6 @@ function drawGameOverScreen() {
     259
   );
 
-  // RESTART BUTTON
-
   drawButton(
     "RESTART",
     105,
@@ -1753,8 +1719,6 @@ function drawGameOverScreen() {
     190,
     34
   );
-
-  // CHANGE PLAYER BUTTON
 
   drawButton(
     "CHANGE PLAYER",
@@ -1907,8 +1871,6 @@ function handlePointerPress(x, y) {
   /* DIFFICULTY SELECTION */
 
   else if (gameState === "difficultySelect") {
-
-    // Full-width hitboxes for all difficulty choices.
 
     if (x >= 65 && x <= 335) {
       if (y >= 90 && y <= 145) {

@@ -1304,7 +1304,7 @@ function movePlayer() {
 function spawnNote() {
   // Only one falling object now: the coin (noteImages[0]).
   const type = 0;
-  const size = 38;
+  const size = 45;
 
   fallingNotes.push({
     type,

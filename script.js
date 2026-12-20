@@ -23,7 +23,9 @@ const characterNames = [
   "PLAYER 2"
 ];
 
-const coinFile = "assets/Coin.png";
+const noteFiles = [
+  "assets/Coin.png"
+];
 
 /* ASSETS */
 
@@ -31,9 +33,9 @@ let HomeFadeImage;
 let BUGLogoImage;
 let AngelImage;
 let BoulderImage;
-let coinImage;
 
 let characterElements = [];
+let noteImages = [];
 
 /* INTRO LOADING */
 
@@ -142,7 +144,9 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
 
-  coinImage = loadImage(coinFile);
+  noteFiles.forEach((file) => {
+    noteImages.push(loadImage(file));
+  });
 }
 
 /* INITIALIZE GAME */
@@ -1044,6 +1048,9 @@ function drawDifficultyScreen() {
     )
   );
 
+  // Each difficulty has its own selection key.
+  // DIFFICULT correctly uses "hard".
+
   const choices = [
     {
       name: "EASY",
@@ -1292,12 +1299,15 @@ function movePlayer() {
   );
 }
 
-/* COIN SPAWNING */
+/* NOTE SPAWNING */
 
 function spawnNote() {
-  const size = 40;
+  // Only one falling object now: the coin (noteImages[0]).
+  const type = 0;
+  const size = 38;
 
   fallingNotes.push({
+    type,
     x: random(28, width - 28),
     y: -size,
     size,
@@ -1490,10 +1500,28 @@ function drawGameplayHUD(showPause) {
   textStyle(BOLD);
   textSize(14);
 
+  // BLESSINGS AND RECEIVED ON SEPARATE LINES
+
   text(
-    "BLESSINGS RECEIVED" + score,
-    80,
-    68
+    "BLESSINGS",
+    53,
+    58
+  );
+
+  text(
+    "RECEIVED:",
+    53,
+    76
+  );
+
+  // SCORE NUMBER ON THE RIGHT, ENLARGED
+
+  textSize(34);
+
+  text(
+    score,
+    115,
+    67
   );
 
   drawLifeIcons();
@@ -1503,7 +1531,7 @@ function drawGameplayHUD(showPause) {
   }
 }
 
-/* COIN MOVEMENT AND COLLISION */
+/* NOTE MOVEMENT AND COLLISION */
 
 function updateAndDrawNotes() {
   for (
@@ -1515,9 +1543,11 @@ function updateAndDrawNotes() {
 
     note.y += note.speed;
 
-    if (coinImage && coinImage.width > 0) {
+    const img = noteImages[note.type];
+
+    if (img && img.width > 0) {
       image(
-        coinImage,
+        img,
         note.x,
         note.y,
         note.size,
@@ -1526,11 +1556,8 @@ function updateAndDrawNotes() {
     } else {
       fill(COLORS.black);
       noStroke();
-      circle(
-        note.x,
-        note.y,
-        note.size
-      );
+      textSize(28);
+      text("♪", note.x, note.y);
     }
 
     if (isNoteCaught(note)) {
@@ -1584,7 +1611,7 @@ function updateAndDrawNotes() {
   }
 }
 
-/* COIN COLLISION DETECTION */
+/* NOTE COLLISION DETECTION */
 
 function isNoteCaught(note) {
   const playerLeft = player.x - 43;
@@ -1674,6 +1701,8 @@ function drawGameOverScreen() {
     140
   );
 
+  // BLESSINGS AND RECEIVED ON SEPARATE LINES
+
   textSize(15);
 
   text(
@@ -1688,6 +1717,8 @@ function drawGameOverScreen() {
     188
   );
 
+  // TOTAL SCORE DIRECTLY UNDER THE LABEL
+
   textSize(19);
 
   text(
@@ -1695,6 +1726,8 @@ function drawGameOverScreen() {
     200,
     211
   );
+
+  // BEST SCORE LABEL
 
   textSize(14);
 
@@ -1704,6 +1737,8 @@ function drawGameOverScreen() {
     239
   );
 
+  // BEST SCORE DIRECTLY UNDER THE LABEL
+
   textSize(19);
 
   text(
@@ -1712,6 +1747,8 @@ function drawGameOverScreen() {
     259
   );
 
+  // RESTART BUTTON
+
   drawButton(
     "RESTART",
     105,
@@ -1719,6 +1756,8 @@ function drawGameOverScreen() {
     190,
     34
   );
+
+  // CHANGE PLAYER BUTTON
 
   drawButton(
     "CHANGE PLAYER",
@@ -1871,6 +1910,8 @@ function handlePointerPress(x, y) {
   /* DIFFICULTY SELECTION */
 
   else if (gameState === "difficultySelect") {
+
+    // Full-width hitboxes for all difficulty choices.
 
     if (x >= 65 && x <= 335) {
       if (y >= 90 && y <= 145) {

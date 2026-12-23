@@ -1055,17 +1055,17 @@ function drawDifficultyScreen() {
     {
       name: "EASY",
       key: "easy",
-      y: 70
+      y: 80
     },
     {
       name: "MEDIUM",
       key: "medium",
-      y: 130
+      y: 140
     },
     {
       name: "DIFFICULT",
       key: "hard",
-      y: 190
+      y: 200
     }
   ];
 

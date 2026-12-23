@@ -145,7 +145,7 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
 
-  GameplayBackgroundImage = loadImage("assets/BGTEST.png");
+  GameplayBackgroundImage = loadImage("assets/BackgroundTest.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));

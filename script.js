@@ -5,27 +5,25 @@ const STARTING_LIVES = 3;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
 
 const COLORS = {
-  white: "#ffffff",
-  black: "#000000",
-  red: "#ff0000",
-  paleRed: "#FCE8E8",
-  gray: "#666666",
-  lightGray: "#EDEDED"
+  white: "#ffffff",
+  black: "#000000",
+  red: "#ff0000",
+  paleRed: "#FCE8E8",
+  gray: "#666666",
+  lightGray: "#EDEDED"
 };
 
 const characterFiles = [
-  "assets/Organ.gif",
-  "assets/Tambourine.gif"
+  "assets/Organ.gif",
+  "assets/Tambourine.gif"
 ];
 
 const characterNames = [
-  "PLAYER 1",
-  "PLAYER 2"
+  "PLAYER 1",
+  "PLAYER 2"
 ];
 
-const noteFiles = [
-  "assets/Coin.png"
-];
+const COIN_FILE = "assets/Coin.png";
 
 /* ASSETS */
 
@@ -33,9 +31,9 @@ let HomeFadeImage;
 let BUGLogoImage;
 let AngelImage;
 let BoulderImage;
+let coinImage;
 
 let characterElements = [];
-let noteImages = [];
 
 /* INTRO LOADING */
 
@@ -45,13 +43,13 @@ const INTRO_LOADING_DURATION = 2400;
 /* AUDIO */
 
 const AUDIO_FILES = {
-  home: "audio/HomeScreen.mp3",
-  character: "audio/ChooseYourCharacter.mp3",
-  menu: "audio/Difficulty_DirectionsScreen.mp3",
-  gameplay: "audio/GamePlay.mp3",
-  effect: "audio/Effect.mp3",
-  coin: "audio/Coin.mp3",
-  rock: "audio/Rock.mp3"
+  home: "audio/HomeScreen.mp3",
+  character: "audio/ChooseYourCharacter.mp3",
+  menu: "audio/Difficulty_DirectionsScreen.mp3",
+  gameplay: "audio/GamePlay.mp3",
+  effect: "audio/Effect.mp3",
+  coin: "audio/Coin.mp3",
+  rock: "audio/Rock.mp3"
 };
 
 let backgroundAudio = null;
@@ -72,11 +70,11 @@ let gameState = "introLoading";
 let gameCanvas;
 
 let player = {
-  x: 200,
-  y: 325,
-  width: 100,
-  height: 120,
-  speed: 5
+  x: 200,
+  y: 325,
+  width: 100,
+  height: 120,
+  speed: 5
 };
 
 /* GAMEPLAY VARIABLES */
@@ -87,6 +85,7 @@ let fallingBoulders = [];
 let spawnInterval = 1050;
 let noteSpeed = 2.5;
 let boulderSpawnInterval = 4500;
+
 let nextSpawnAt = 0;
 let nextBoulderSpawnAt = 0;
 
@@ -105,10 +104,10 @@ let floatingMessages = [];
 /* MILESTONE TRACKING */
 
 let milestonesShown = {
-  25: false,
-  50: false,
-  75: false,
-  100: false
+  25: false,
+  50: false,
+  75: false,
+  100: false
 };
 
 /* SCREEN TIMERS */
@@ -120,7 +119,7 @@ let difficultySelectionStartedAt = 0;
 let pausedAt = 0;
 
 const CHARACTER_SELECTION_DURATION = 10000;
-const DIFFICULTY_SELECTION_DURATION = 10000;
+const DIFFICULTY_SELECTION_DURATION = 5000;
 
 const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;
@@ -138,2012 +137,2043 @@ let gameOverReason = "";
 /* PRELOAD */
 
 function preload() {
-  BUGLogoImage = loadImage("assets/BUGLogo.png");
-  HomeFadeImage = loadImage("assets/HomeFade.png");
+  BUGLogoImage = loadImage("assets/BUGLogo.png");
+  HomeFadeImage = loadImage("assets/HomeFade.png");
 
-  AngelImage = loadImage("assets/Angel.png");
-  BoulderImage = loadImage("assets/Boulder.png");
+  AngelImage = loadImage("assets/Angel.png");
+  BoulderImage = loadImage("assets/Boulder.png");
 
-  noteFiles.forEach((file) => {
-    noteImages.push(loadImage(file));
-  });
+  coinImage = loadImage(
+    COIN_FILE,
+    () => {
+      console.log("Coin image loaded successfully.");
+    },
+    () => {
+      console.error("Could not load assets/Coin.png");
+    }
+  );
 }
 
 /* INITIALIZE GAME */
 
 function setup() {
-  gameCanvas = createCanvas(400, 400);
+  gameCanvas = createCanvas(400, 400);
 
-  gameCanvas.elt.setAttribute("tabindex", "0");
+  gameCanvas.elt.setAttribute("tabindex", "0");
 
-  gameCanvas.elt.addEventListener("pointerdown", () => {
-    gameCanvas.elt.focus();
-  });
+  gameCanvas.elt.addEventListener("pointerdown", () => {
+    gameCanvas.elt.focus();
+  });
 
-  textAlign(CENTER, CENTER);
-  imageMode(CENTER);
+  textAlign(CENTER, CENTER);
+  imageMode(CENTER);
 
-  introLoadingStartedAt = millis();
+  introLoadingStartedAt = millis();
 
-  loadHighScore();
-  setupAudio();
-  createCharacterImages();
+  loadHighScore();
+  setupAudio();
+  createCharacterImages();
 
-  window.addEventListener(
-    "keydown",
-    handleKeyboardDown,
-    { passive: false }
-  );
+  window.addEventListener(
+    "keydown",
+    handleKeyboardDown,
+    { passive: false }
+  );
 
-  window.addEventListener(
-    "keyup",
-    handleKeyboardUp,
-    { passive: false }
-  );
+  window.addEventListener(
+    "keyup",
+    handleKeyboardUp,
+    { passive: false }
+  );
 
-  window.addEventListener("resize", positionVisibleCharacters);
-  window.addEventListener("scroll", positionVisibleCharacters);
+  window.addEventListener("resize", positionVisibleCharacters);
+  window.addEventListener("scroll", positionVisibleCharacters);
 }
 
 /* CREATE CHARACTER GIF ELEMENTS */
 
 function createCharacterImages() {
-  characterElements = characterFiles.map((file) => {
-    const img = document.createElement("img");
+  characterElements = characterFiles.map((file) => {
+    const img = document.createElement("img");
 
-    img.src = file;
-    img.alt = "Bless Up God Game character";
-    img.draggable = false;
-    img.decoding = "async";
+    img.src = file;
+    img.alt = "Bless Up God Game character";
+    img.draggable = false;
+    img.decoding = "async";
 
-    img.style.position = "absolute";
-    img.style.pointerEvents = "none";
-    img.style.zIndex = "10";
-    img.style.objectFit = "contain";
-    img.style.display = "block";
-    img.style.visibility = "hidden";
-    img.style.maxWidth = "none";
-    img.style.maxHeight = "none";
-    img.style.margin = "0";
-    img.style.padding = "0";
-    img.style.border = "0";
+    img.style.position = "absolute";
+    img.style.pointerEvents = "none";
+    img.style.zIndex = "10";
+    img.style.objectFit = "contain";
+    img.style.display = "block";
+    img.style.visibility = "hidden";
+    img.style.maxWidth = "none";
+    img.style.maxHeight = "none";
+    img.style.margin = "0";
+    img.style.padding = "0";
+    img.style.border = "0";
 
-    document.body.appendChild(img);
+    document.body.appendChild(img);
 
-    return img;
-  });
+    return img;
+  });
 }
 
 /* AUDIO SETUP */
 
 function setupAudio() {
-  backgroundAudio = new Audio();
-  backgroundAudio.loop = true;
-  backgroundAudio.volume = 0.5;
-  backgroundAudio.preload = "auto";
-  backgroundAudio.playsInline = true;
+  backgroundAudio = new Audio();
+  backgroundAudio.loop = true;
+  backgroundAudio.volume = 0.5;
+  backgroundAudio.preload = "auto";
+  backgroundAudio.playsInline = true;
 
-  effectAudio = new Audio(AUDIO_FILES.effect);
-  effectAudio.loop = false;
-  effectAudio.volume = 0.8;
-  effectAudio.preload = "auto";
-  effectAudio.playsInline = true;
+  effectAudio = new Audio(AUDIO_FILES.effect);
+  effectAudio.loop = false;
+  effectAudio.volume = 0.8;
+  effectAudio.preload = "auto";
+  effectAudio.playsInline = true;
 
-  coinAudio = new Audio(AUDIO_FILES.coin);
-  coinAudio.loop = false;
-  coinAudio.volume = 0.7;
-  coinAudio.preload = "auto";
-  coinAudio.playsInline = true;
+  coinAudio = new Audio(AUDIO_FILES.coin);
+  coinAudio.loop = false;
+  coinAudio.volume = 0.7;
+  coinAudio.preload = "auto";
+  coinAudio.playsInline = true;
 
-  rockAudio = new Audio(AUDIO_FILES.rock);
-  rockAudio.loop = false;
-  rockAudio.volume = 0.8;
-  rockAudio.preload = "auto";
-  rockAudio.playsInline = true;
+  rockAudio = new Audio(AUDIO_FILES.rock);
+  rockAudio.loop = false;
+  rockAudio.volume = 0.8;
+  rockAudio.preload = "auto";
+  rockAudio.playsInline = true;
 
-  backgroundAudio.load();
-  effectAudio.load();
-  coinAudio.load();
-  rockAudio.load();
+  backgroundAudio.load();
+  effectAudio.load();
+  coinAudio.load();
+  rockAudio.load();
 }
 
 /* MOBILE AUDIO UNLOCKING */
 
 function unlockAudio() {
-  if (audioUnlocked || audioUnlocking) {
-    return;
-  }
+  if (audioUnlocked || audioUnlocking) {
+    return;
+  }
 
-  audioUnlocking = true;
+  audioUnlocking = true;
 
-  const sounds = [effectAudio, coinAudio, rockAudio];
+  const sounds = [
+    effectAudio,
+    coinAudio,
+    rockAudio
+  ];
 
-  Promise.all(
-    sounds.map((audio) => unlockSoundEffect(audio))
-  )
-    .then((results) => {
-      audioUnlocked = results.every(
-        (result) => result === true
-      );
+  Promise.all(
+    sounds.map((audio) => unlockSoundEffect(audio))
+  )
+    .then((results) => {
+      audioUnlocked = results.every(
+        (result) => result === true
+      );
 
-      audioUnlocking = false;
-    })
-    .catch(() => {
-      audioUnlocking = false;
-    });
+      audioUnlocking = false;
+    })
+    .catch(() => {
+      audioUnlocking = false;
+    });
 }
 
 function unlockSoundEffect(audio) {
-  return new Promise((resolve) => {
-    if (!audio) {
-      resolve(false);
-      return;
-    }
+  return new Promise((resolve) => {
+    if (!audio) {
+      resolve(false);
+      return;
+    }
 
-    const originalMuted = audio.muted;
-    audio.muted = true;
+    const originalMuted = audio.muted;
+    audio.muted = true;
 
-    try {
-      audio.currentTime = 0;
-    } catch (error) {
-      // Audio may not have loaded yet.
-    }
+    try {
+      audio.currentTime = 0;
+    } catch (error) {
+      // Audio may not have loaded yet.
+    }
 
-    const playPromise = audio.play();
+    const playPromise = audio.play();
 
-    if (playPromise !== undefined) {
-      playPromise
-        .then(() => {
-          audio.pause();
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => {
+          audio.pause();
 
-          try {
-            audio.currentTime = 0;
-          } catch (error) {
-            // Audio may not have loaded yet.
-          }
+          try {
+            audio.currentTime = 0;
+          } catch (error) {
+            // Audio may not have loaded yet.
+          }
 
-          audio.muted = originalMuted;
-          resolve(true);
-        })
-        .catch(() => {
-          audio.muted = originalMuted;
-          resolve(false);
-        });
-    } else {
-      audio.pause();
-      audio.muted = originalMuted;
-      resolve(true);
-    }
-  });
+          audio.muted = originalMuted;
+          resolve(true);
+        })
+        .catch(() => {
+          audio.muted = originalMuted;
+          resolve(false);
+        });
+    } else {
+      audio.pause();
+      audio.muted = originalMuted;
+      resolve(true);
+    }
+  });
 }
 
 /* BACKGROUND AUDIO CONTROL */
 
 function getAudioForGameState() {
-  if (gameState === "start") {
-    return {
-      key: "home",
-      file: AUDIO_FILES.home
-    };
-  }
+  if (gameState === "start") {
+    return {
+      key: "home",
+      file: AUDIO_FILES.home
+    };
+  }
 
-  if (gameState === "characterSelect") {
-    return {
-      key: "character",
-      file: AUDIO_FILES.character
-    };
-  }
+  if (gameState === "characterSelect") {
+    return {
+      key: "character",
+      file: AUDIO_FILES.character
+    };
+  }
 
-  if (gameState === "difficultySelect") {
-    return {
-      key: "menu",
-      file: AUDIO_FILES.menu
-    };
-  }
+  if (gameState === "difficultySelect") {
+    return {
+      key: "menu",
+      file: AUDIO_FILES.menu
+    };
+  }
 
-  if (
-    gameState === "playing" ||
-    gameState === "paused"
-  ) {
-    return {
-      key: "gameplay",
-      file: AUDIO_FILES.gameplay
-    };
-  }
+  if (
+    gameState === "playing" ||
+    gameState === "paused"
+  ) {
+    return {
+      key: "gameplay",
+      file: AUDIO_FILES.gameplay
+    };
+  }
 
-  return null;
+  return null;
 }
 
 function syncBackgroundAudio() {
-  if (!backgroundAudio) {
-    return;
-  }
+  if (!backgroundAudio) {
+    return;
+  }
 
-  if (gameState === "paused") {
-    if (!backgroundAudio.paused) {
-      backgroundAudio.pause();
-      backgroundAudioPaused = true;
-    }
+  if (gameState === "paused") {
+    if (!backgroundAudio.paused) {
+      backgroundAudio.pause();
+      backgroundAudioPaused = true;
+    }
 
-    return;
-  }
+    return;
+  }
 
-  const desiredAudio = getAudioForGameState();
+  const desiredAudio = getAudioForGameState();
 
-  if (!desiredAudio) {
-    if (currentAudioKey !== null) {
-      backgroundAudio.pause();
+  if (!desiredAudio) {
+    if (currentAudioKey !== null) {
+      backgroundAudio.pause();
 
-      try {
-        backgroundAudio.currentTime = 0;
-      } catch (error) {
-        // Audio may not have loaded yet.
-      }
+      try {
+        backgroundAudio.currentTime = 0;
+      } catch (error) {
+        // Audio may not have loaded yet.
+      }
 
-      currentAudioKey = null;
-      backgroundAudioPaused = false;
-    }
+      currentAudioKey = null;
+      backgroundAudioPaused = false;
+    }
 
-    return;
-  }
+    return;
+  }
 
-  if (currentAudioKey !== desiredAudio.key) {
-    backgroundAudio.pause();
+  if (currentAudioKey !== desiredAudio.key) {
+    backgroundAudio.pause();
 
-    backgroundAudio.src = desiredAudio.file;
-    backgroundAudio.loop = true;
+    backgroundAudio.src = desiredAudio.file;
+    backgroundAudio.loop = true;
 
-    try {
-      backgroundAudio.currentTime = 0;
-    } catch (error) {
-      // Audio may not have loaded yet.
-    }
+    try {
+      backgroundAudio.currentTime = 0;
+    } catch (error) {
+      // Audio may not have loaded yet.
+    }
 
-    currentAudioKey = desiredAudio.key;
-    backgroundAudioPaused = false;
-  }
+    currentAudioKey = desiredAudio.key;
+    backgroundAudioPaused = false;
+  }
 
-  if (
-    backgroundAudio.paused ||
-    backgroundAudioPaused
-  ) {
-    const playPromise = backgroundAudio.play();
+  if (
+    backgroundAudio.paused ||
+    backgroundAudioPaused
+  ) {
+    const playPromise = backgroundAudio.play();
 
-    backgroundAudioPaused = false;
+    backgroundAudioPaused = false;
 
-    if (playPromise !== undefined) {
-      playPromise.catch((error) => {
-        console.log(
-          "Background audio is waiting for user interaction.",
-          error
-        );
-      });
-    }
-  }
+    if (playPromise !== undefined) {
+      playPromise.catch((error) => {
+        console.log(
+          "Background audio is waiting for user interaction.",
+          error
+        );
+      });
+    }
+  }
 }
 
 /* SOUND EFFECTS */
 
 function playMilestoneEffect() {
-  if (!effectAudio) {
-    return;
-  }
+  if (!effectAudio) {
+    return;
+  }
 
-  effectAudio.pause();
+  effectAudio.pause();
 
-  try {
-    effectAudio.currentTime = 0;
-  } catch (error) {
-    // Audio may not have loaded yet.
-  }
+  try {
+    effectAudio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
 
-  const playPromise = effectAudio.play();
+  const playPromise = effectAudio.play();
 
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Milestone sound could not play.", error);
-    });
-  }
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Milestone sound could not play.", error);
+    });
+  }
 }
 
 function playCoinSound() {
-  if (!coinAudio) {
-    return;
-  }
+  if (!coinAudio) {
+    return;
+  }
 
-  coinAudio.pause();
+  coinAudio.pause();
 
-  try {
-    coinAudio.currentTime = 0;
-  } catch (error) {
-    // Audio may not have loaded yet.
-  }
+  try {
+    coinAudio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
 
-  const playPromise = coinAudio.play();
+  const playPromise = coinAudio.play();
 
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Coin sound could not play.", error);
-    });
-  }
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Coin sound could not play.", error);
+    });
+  }
 }
 
 /* BOULDER HIT SOUND */
 
 function playRockSound() {
-  if (!rockAudio) {
-    return;
-  }
+  if (!rockAudio) {
+    return;
+  }
 
-  rockAudio.pause();
+  rockAudio.pause();
 
-  try {
-    rockAudio.currentTime = 0;
-  } catch (error) {
-    // Audio may not have loaded yet.
-  }
+  try {
+    rockAudio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
 
-  const playPromise = rockAudio.play();
+  const playPromise = rockAudio.play();
 
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Rock sound could not play.", error);
-    });
-  }
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Rock sound could not play.", error);
+    });
+  }
 }
 
 /* MAIN DRAW LOOP */
 
 function draw() {
-  syncCharacterVisibility();
-  positionVisibleCharacters();
-  syncBackgroundAudio();
+  syncCharacterVisibility();
+  positionVisibleCharacters();
+  syncBackgroundAudio();
 
-  background(
-    gameState === "start" || gameState === "introLoading"
-      ? COLORS.black
-      : COLORS.white
-  );
+  background(
+    gameState === "start" || gameState === "introLoading"
+      ? COLORS.black
+      : COLORS.white
+  );
 
-  if (gameState === "introLoading") {
-    drawIntroLoadingScreen();
-  } else if (gameState === "start") {
-    drawStartScreen();
-  } else if (gameState === "characterSelect") {
-    drawCharacterSelectScreen();
-  } else if (gameState === "difficultySelect") {
-    drawDifficultyScreen();
-  } else if (gameState === "loading") {
-    drawLoadingScreen();
-  } else if (gameState === "preparation") {
-    drawPreparationScreen();
-  } else if (gameState === "playing") {
-    playGame();
-  } else if (gameState === "paused") {
-    drawPauseScreen();
-  } else if (gameState === "gameover") {
-    drawGameOverScreen();
-  }
+  if (gameState === "introLoading") {
+    drawIntroLoadingScreen();
+
+  } else if (gameState === "start") {
+    drawStartScreen();
+
+  } else if (gameState === "characterSelect") {
+    drawCharacterSelectScreen();
+
+  } else if (gameState === "difficultySelect") {
+    drawDifficultyScreen();
+
+  } else if (gameState === "loading") {
+    drawLoadingScreen();
+
+  } else if (gameState === "preparation") {
+    drawPreparationScreen();
+
+  } else if (gameState === "playing") {
+    playGame();
+
+  } else if (gameState === "paused") {
+    drawPauseScreen();
+
+  } else if (gameState === "gameover") {
+    drawGameOverScreen();
+  }
 }
 
 /* INTRO LOADING SCREEN */
 
 function drawIntroLoadingScreen() {
-  const elapsed = millis() - introLoadingStartedAt;
+  const elapsed = millis() - introLoadingStartedAt;
 
-  if (
-    HomeFadeImage &&
-    HomeFadeImage.width > 0
-  ) {
-    image(
-      HomeFadeImage,
-      width / 2,
-      height / 2,
-      width,
-      height
-    );
-  } else {
-    background(COLORS.black);
-  }
+  if (
+    HomeFadeImage &&
+    HomeFadeImage.width > 0
+  ) {
+    image(
+      HomeFadeImage,
+      width / 2,
+      height / 2,
+      width,
+      height
+    );
+  } else {
+    background(COLORS.black);
+  }
 
-  const progress = constrain(
-    elapsed / INTRO_LOADING_DURATION,
-    0,
-    1
-  );
+  const progress = constrain(
+    elapsed / INTRO_LOADING_DURATION,
+    0,
+    1
+  );
 
-  drawIntroLoadingBar(progress);
+  drawIntroLoadingBar(progress);
 
-  if (progress >= 1) {
-    gameState = "start";
-  }
+  if (progress >= 1) {
+    gameState = "start";
+  }
 }
 
 /* INTRO LOADING BAR */
 
 function drawIntroLoadingBar(progress) {
-  const barWidth = 240;
-  const barHeight = 12;
-  const barX = (width - barWidth) / 2;
-  const barY = 300;
+  const barWidth = 240;
+  const barHeight = 12;
+  const barX = (width - barWidth) / 2;
+  const barY = 300;
 
-  noStroke();
-  fill(0, 0, 0, 110);
+  noStroke();
+  fill(0, 0, 0, 110);
 
-  rect(
-    barX - 5,
-    barY - 5,
-    barWidth + 10,
-    barHeight + 10,
-    10
-  );
+  rect(
+    barX - 5,
+    barY - 5,
+    barWidth + 10,
+    barHeight + 10,
+    10
+  );
 
-  noFill();
-  stroke(COLORS.white);
-  strokeWeight(2);
+  noFill();
+  stroke(COLORS.white);
+  strokeWeight(2);
 
-  rect(
-    barX,
-    barY,
-    barWidth,
-    barHeight,
-    8
-  );
+  rect(
+    barX,
+    barY,
+    barWidth,
+    barHeight,
+    8
+  );
 
-  noStroke();
-  fill(COLORS.white);
+  noStroke();
+  fill(COLORS.white);
 
-  rect(
-    barX,
-    barY,
-    barWidth * progress,
-    barHeight,
-    8
-  );
+  rect(
+    barX,
+    barY,
+    barWidth * progress,
+    barHeight,
+    8
+  );
 }
 
 /* CHARACTER VISIBILITY */
 
 function syncCharacterVisibility() {
-  let visibleCharacters = [];
+  let visibleCharacters = [];
 
-  if (
-    gameState === "start" ||
-    gameState === "characterSelect"
-  ) {
-    visibleCharacters = [0, 1];
-  } else if (
-    gameState === "preparation" ||
-    gameState === "playing" ||
-    gameState === "paused"
-  ) {
-    visibleCharacters = [selectedCharacter];
-  }
+  if (
+    gameState === "start" ||
+    gameState === "characterSelect"
+  ) {
+    visibleCharacters = [0, 1];
 
-  characterElements.forEach((img, index) => {
-    img.style.visibility =
-      visibleCharacters.includes(index)
-        ? "visible"
-        : "hidden";
+  } else if (
+    gameState === "preparation" ||
+    gameState === "playing" ||
+    gameState === "paused"
+  ) {
+    visibleCharacters = [selectedCharacter];
+  }
 
-    img.style.opacity = "1";
-  });
+  characterElements.forEach((img, index) => {
+    img.style.visibility =
+      visibleCharacters.includes(index)
+        ? "visible"
+        : "hidden";
+
+    img.style.opacity = "1";
+  });
 }
 
 /* HIGH SCORE */
 
 function loadHighScore() {
-  try {
-    highScore =
-      Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
-  } catch (error) {
-    highScore = 0;
-  }
+  try {
+    highScore =
+      Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+  } catch (error) {
+    highScore = 0;
+  }
 }
 
 function updateHighScore() {
-  if (score > highScore) {
-    highScore = score;
+  if (score > highScore) {
+    highScore = score;
 
-    try {
-      localStorage.setItem(
-        HIGH_SCORE_KEY,
-        String(highScore)
-      );
-    } catch (error) {
-      // Local storage is optional.
-    }
-  }
+    try {
+      localStorage.setItem(
+        HIGH_SCORE_KEY,
+        String(highScore)
+      );
+    } catch (error) {
+      // Local storage is optional.
+    }
+  }
 }
 
 /* MILESTONE MESSAGES */
 
 function checkMilestoneMessage() {
-  const milestones = [
-    { score: 100, message: "Overcomer!" },
-    { score: 75, message: "Ultra Blessed!" },
-    { score: 50, message: "Super Blessed!" },
-    { score: 25, message: "Blessed!" }
-  ];
+  const milestones = [
+    { score: 100, message: "Overcomer!" },
+    { score: 75, message: "Ultra Blessed!" },
+    { score: 50, message: "Super Blessed!" },
+    { score: 25, message: "Blessed!" }
+  ];
 
-  for (const milestone of milestones) {
-    if (
-      score >= milestone.score &&
-      !milestonesShown[milestone.score]
-    ) {
-      milestonesShown[milestone.score] = true;
-      return milestone.message;
-    }
-  }
+  for (const milestone of milestones) {
+    if (
+      score >= milestone.score &&
+      !milestonesShown[milestone.score]
+    ) {
+      milestonesShown[milestone.score] = true;
+      return milestone.message;
+    }
+  }
 
-  return null;
+  return null;
 }
 
 /* UI ELEMENTS */
 
 function drawPanel(x, y, w, h) {
-  noStroke();
-  fill(COLORS.white);
-  rect(x, y, w, h, 18);
+  noStroke();
+  fill(COLORS.white);
+  rect(x, y, w, h, 18);
 
-  noFill();
-  stroke(COLORS.black);
-  strokeWeight(2);
-  rect(x, y, w, h, 18);
+  noFill();
+  stroke(COLORS.black);
+  strokeWeight(2);
+  rect(x, y, w, h, 18);
 }
 
 function drawButton(
-  label,
-  x,
-  y,
-  w,
-  h,
-  primary = true
+  label,
+  x,
+  y,
+  w,
+  h,
+  primary = true
 ) {
-  stroke(COLORS.black);
-  strokeWeight(1.5);
+  stroke(COLORS.black);
+  strokeWeight(1.5);
 
-  fill(primary ? COLORS.red : COLORS.white);
-  rect(x, y, w, h, 12);
+  fill(primary ? COLORS.red : COLORS.white);
+  rect(x, y, w, h, 12);
 
-  noStroke();
-  fill(primary ? COLORS.white : COLORS.black);
+  noStroke();
+  fill(primary ? COLORS.white : COLORS.black);
 
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(16);
-  text(label, x + w / 2, y + h / 2);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(16);
+  text(label, x + w / 2, y + h / 2);
 }
 
 /* ICON BUTTONS */
 
 function drawIconButton(symbol, x, y, size) {
-  stroke(COLORS.black);
-  strokeWeight(1.5);
-  fill(COLORS.black);
+  stroke(COLORS.black);
+  strokeWeight(1.5);
+  fill(COLORS.black);
 
-  rect(x, y, size, size, 12);
+  rect(x, y, size, size, 12);
 
-  noStroke();
-  fill(COLORS.white);
+  noStroke();
+  fill(COLORS.white);
 
-  if (symbol === "X") {
-    textFont("Arial");
-    textStyle(BOLD);
-    textSize(31);
-    text("×", x + size / 2, y + size / 2 - 1);
+  if (symbol === "X") {
+    textFont("Arial");
+    textStyle(BOLD);
+    textSize(31);
+    text("×", x + size / 2, y + size / 2 - 1);
 
-  } else if (symbol === "RESTART") {
-    textFont("Arial");
-    textStyle(BOLD);
-    textSize(34);
-    text("↻", x + size / 2, y + size / 2 - 1);
+  } else if (symbol === "RESTART") {
+    textFont("Arial");
+    textStyle(BOLD);
+    textSize(34);
+    text("↻", x + size / 2, y + size / 2 - 1);
 
-  } else {
-    noStroke();
-    fill(COLORS.white);
+  } else {
+    noStroke();
+    fill(COLORS.white);
 
-    triangle(
-      x + size * 0.38,
-      y + size * 0.27,
-      x + size * 0.38,
-      y + size * 0.73,
-      x + size * 0.72,
-      y + size * 0.50
-    );
-  }
+    triangle(
+      x + size * 0.38,
+      y + size * 0.27,
+      x + size * 0.38,
+      y + size * 0.73,
+      x + size * 0.72,
+      y + size * 0.50
+    );
+  }
 }
 
 /* TOP-RIGHT PAUSE ICON */
 
 function drawPauseIcon() {
-  noStroke();
-  fill(COLORS.black);
-  rect(352, 5, 40, 38, 10);
+  noStroke();
+  fill(COLORS.black);
+  rect(352, 5, 40, 38, 10);
 
-  fill(COLORS.white);
-  rect(364, 15, 5, 18, 2);
-  rect(375, 15, 5, 18, 2);
+  fill(COLORS.white);
+  rect(364, 15, 5, 18, 2);
+  rect(375, 15, 5, 18, 2);
 }
 
 /* LIFE INDICATORS */
 
 function drawLifeIcons() {
-  for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 298 + i * 38;
-    const y = 68;
+  for (let i = 0; i < STARTING_LIVES; i++) {
+    const x = 298 + i * 38;
+    const y = 68;
 
-    if (AngelImage && AngelImage.width > 0) {
-      push();
+    if (AngelImage && AngelImage.width > 0) {
+      push();
 
-      if (i >= lives) {
-        tint(110, 110, 110, 110);
-      } else {
-        noTint();
-      }
+      if (i >= lives) {
+        tint(110, 110, 110, 110);
+      } else {
+        noTint();
+      }
 
-      image(
-        AngelImage,
-        x,
-        y,
-        34,
-        34
-      );
+      image(
+        AngelImage,
+        x,
+        y,
+        34,
+        34
+      );
 
-      pop();
-    } else {
-      noStroke();
-      fill(i < lives ? COLORS.red : 110);
-      textSize(25);
-      text("♥", x, y);
-    }
-  }
+      pop();
+
+    } else {
+      noStroke();
+      fill(i < lives ? COLORS.red : 110);
+      textSize(25);
+      text("♥", x, y);
+    }
+  }
 }
 
-/* GAME HEADER - NO RED UNDERLINE */
+/* GAME HEADER */
 
 function drawHeader(subtitle) {
-  fill(COLORS.black);
-  noStroke();
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(25);
+  fill(COLORS.black);
+  noStroke();
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(25);
 
-  text(GAME_TITLE, 200, 35);
+  text(GAME_TITLE, 200, 35);
 
-  if (subtitle) {
-    textStyle(NORMAL);
-    textSize(12);
-    fill(COLORS.gray);
-    text(subtitle, 200, 62);
-  }
+  if (subtitle) {
+    textStyle(NORMAL);
+    textSize(12);
+    fill(COLORS.gray);
+    text(subtitle, 200, 62);
+  }
 }
 
 /* BACK BUTTON */
 
 function drawBackButton() {
-  noStroke();
-  fill(COLORS.red);
-  rect(15, 355, 38, 30, 5);
+  noStroke();
+  fill(COLORS.red);
+  rect(15, 355, 38, 30, 5);
 
-  stroke(COLORS.white);
-  strokeWeight(3);
-  strokeCap(ROUND);
-  strokeJoin(ROUND);
+  stroke(COLORS.white);
+  strokeWeight(3);
+  strokeCap(ROUND);
+  strokeJoin(ROUND);
 
-  line(37, 370, 24, 370);
-  line(24, 370, 30, 364);
-  line(24, 370, 30, 376);
+  line(37, 370, 24, 370);
+  line(24, 370, 30, 364);
+  line(24, 370, 30, 376);
 
-  strokeCap(SQUARE);
-  strokeJoin(MITER);
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
 }
 
 /* HOME SCREEN */
 
 function drawStartScreen() {
-  background(COLORS.black);
+  background(COLORS.black);
 
-  if (BUGLogoImage && BUGLogoImage.width > 0) {
-    const maxWidth = 260;
-    const maxHeight = 105;
+  if (BUGLogoImage && BUGLogoImage.width > 0) {
+    const maxWidth = 260;
+    const maxHeight = 105;
 
-    const scale = Math.min(
-      maxWidth / BUGLogoImage.width,
-      maxHeight / BUGLogoImage.height
-    );
+    const scale = Math.min(
+      maxWidth / BUGLogoImage.width,
+      maxHeight / BUGLogoImage.height
+    );
 
-    image(
-      BUGLogoImage,
-      200,
-      90,
-      BUGLogoImage.width * scale,
-      BUGLogoImage.height * scale
-    );
-  }
+    image(
+      BUGLogoImage,
+      200,
+      90,
+      BUGLogoImage.width * scale,
+      BUGLogoImage.height * scale
+    );
+  }
 
-  drawCharacterImage(0, 145, 225, 130, 150);
-  drawCharacterImage(1, 255, 225, 130, 150);
+  drawCharacterImage(0, 145, 225, 130, 150);
+  drawCharacterImage(1, 255, 225, 130, 150);
 
-  noStroke();
-  fill(COLORS.white);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(16);
+  noStroke();
+  fill(COLORS.white);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(16);
 
-  text(
-    "BEST: " + highScore,
-    200,
-    310
-  );
+  text(
+    "BEST: " + highScore,
+    200,
+    310
+  );
 
-  drawButton("PLAY", 115, 330, 170, 38);
+  drawButton("PLAY", 115, 330, 170, 38);
 }
 
 /* ANIMATED CHARACTER GIFS */
 
 function drawCharacterImage(index, x, y, maxW, maxH) {
-  const img = characterElements[index];
+  const img = characterElements[index];
 
-  if (!img || !gameCanvas) {
-    return;
-  }
+  if (!img || !gameCanvas) {
+    return;
+  }
 
-  const canvasRect = gameCanvas.elt.getBoundingClientRect();
+  const canvasRect = gameCanvas.elt.getBoundingClientRect();
 
-  const scaleX = canvasRect.width / width;
-  const scaleY = canvasRect.height / height;
+  const scaleX = canvasRect.width / width;
+  const scaleY = canvasRect.height / height;
 
-  const imageScale = Math.min(
-    maxW / 1500,
-    maxH / 1500
-  );
+  const imageScale = Math.min(
+    maxW / 1500,
+    maxH / 1500
+  );
 
-  const imageWidth = 1500 * imageScale;
-  const imageHeight = 1500 * imageScale;
+  const imageWidth = 1500 * imageScale;
+  const imageHeight = 1500 * imageScale;
 
-  img.style.width =
-    imageWidth * scaleX + "px";
+  img.style.width =
+    imageWidth * scaleX + "px";
 
-  img.style.height =
-    imageHeight * scaleY + "px";
+  img.style.height =
+    imageHeight * scaleY + "px";
 
-  img.style.left =
-    canvasRect.left +
-    window.scrollX +
-    (x - imageWidth / 2) * scaleX +
-    "px";
+  img.style.left =
+    canvasRect.left +
+    window.scrollX +
+    (x - imageWidth / 2) * scaleX +
+    "px";
 
-  img.style.top =
-    canvasRect.top +
-    window.scrollY +
-    (y - imageHeight / 2) * scaleY +
-    "px";
+  img.style.top =
+    canvasRect.top +
+    window.scrollY +
+    (y - imageHeight / 2) * scaleY +
+    "px";
 
-  img.style.opacity = "1";
-  img.style.visibility = "visible";
+  img.style.opacity = "1";
+  img.style.visibility = "visible";
 }
 
 function positionVisibleCharacters() {
-  if (!gameCanvas || !characterElements.length) {
-    return;
-  }
+  if (!gameCanvas || !characterElements.length) {
+    return;
+  }
 }
 
 /* CHARACTER SELECTION */
 
 function openCharacterSelect() {
-  gameState = "characterSelect";
-  characterSelectionStartedAt = millis();
+  gameState = "characterSelect";
+  characterSelectionStartedAt = millis();
 }
 
 function drawCharacterSelectScreen() {
-  drawHeader();
-  drawBackButton();
+  drawHeader();
+  drawBackButton();
 
-  const elapsed =
-    millis() - characterSelectionStartedAt;
+  const elapsed =
+    millis() - characterSelectionStartedAt;
 
-  const secondsLeft = max(
-    0,
-    ceil(
-      (CHARACTER_SELECTION_DURATION - elapsed) / 1000
-    )
-  );
+  const secondsLeft = max(
+    0,
+    ceil(
+      (CHARACTER_SELECTION_DURATION - elapsed) / 1000
+    )
+  );
 
-  const cardXs = [45, 215];
+  const cardXs = [45, 215];
 
-  for (let i = 0; i < 2; i++) {
-    stroke(
-      selectedCharacter === i
-        ? COLORS.red
-        : COLORS.black
-    );
+  for (let i = 0; i < 2; i++) {
+    stroke(
+      selectedCharacter === i
+        ? COLORS.red
+        : COLORS.black
+    );
 
-    strokeWeight(
-      selectedCharacter === i ? 4 : 1.5
-    );
+    strokeWeight(
+      selectedCharacter === i ? 4 : 1.5
+    );
 
-    fill(
-      selectedCharacter === i
-        ? COLORS.paleRed
-        : COLORS.white
-    );
+    fill(
+      selectedCharacter === i
+        ? COLORS.paleRed
+        : COLORS.white
+    );
 
-    rect(cardXs[i], 95, 140, 165, 14);
+    rect(cardXs[i], 95, 140, 165, 14);
 
-    drawCharacterImage(
-      i,
-      cardXs[i] + 70,
-      160,
-      125,
-      120
-    );
+    drawCharacterImage(
+      i,
+      cardXs[i] + 70,
+      160,
+      125,
+      120
+    );
 
-    noStroke();
-    fill(COLORS.black);
-    textStyle(BOLD);
-    textSize(11);
+    noStroke();
+    fill(COLORS.black);
+    textStyle(BOLD);
+    textSize(11);
 
-    text(
-      characterNames[i],
-      cardXs[i] + 70,
-      230
-    );
+    text(
+      characterNames[i],
+      cardXs[i] + 70,
+      230
+    );
 
-    if (selectedCharacter === i) {
-      fill(COLORS.red);
-      textSize(10);
+    if (selectedCharacter === i) {
+      fill(COLORS.red);
+      textSize(10);
 
-      text(
-        "SELECTED",
-        cardXs[i] + 70,
-        245
-      );
-    }
-  }
+      text(
+        "SELECTED",
+        cardXs[i] + 70,
+        245
+      );
+    }
+  }
 
-  noStroke();
-  fill(COLORS.black);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(15);
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(15);
 
-  text("CHOOSE PLAYER", 200, 290);
+  text("CHOOSE PLAYER", 200, 290);
 
-  fill(COLORS.black);
-  textSize(23);
+  fill(COLORS.black);
+  textSize(23);
 
-  text(
-    secondsLeft,
-    200,
-    313
-  );
+  text(
+    secondsLeft,
+    200,
+    313
+  );
 
-  drawButton("NEXT", 115, 330, 170, 38);
+  drawButton("NEXT", 115, 330, 170, 38);
 
-  if (elapsed >= CHARACTER_SELECTION_DURATION) {
-    openDifficultySelect();
-  }
+  if (elapsed >= CHARACTER_SELECTION_DURATION) {
+    openDifficultySelect();
+  }
 }
 
 /* DIFFICULTY SELECTION */
 
 function openDifficultySelect() {
-  gameState = "difficultySelect";
-  difficultySelectionStartedAt = millis();
+  gameState = "difficultySelect";
+  difficultySelectionStartedAt = millis();
 }
 
 function drawDifficultyScreen() {
-  drawHeader();
-  drawBackButton();
+  drawHeader();
+  drawBackButton();
 
-  const elapsed =
-    millis() - difficultySelectionStartedAt;
+  const elapsed =
+    millis() - difficultySelectionStartedAt;
 
-  const secondsLeft = max(
-    0,
-    ceil(
-      (DIFFICULTY_SELECTION_DURATION - elapsed) / 1000
-    )
-  );
+  const secondsLeft = max(
+    0,
+    ceil(
+      (DIFFICULTY_SELECTION_DURATION - elapsed) / 1000
+    )
+  );
 
-  // Each difficulty has its own selection key.
-  // DIFFICULT correctly uses "hard".
+  const choices = [
+    {
+      name: "EASY",
+      key: "easy",
+      y: 70
+    },
+    {
+      name: "MEDIUM",
+      key: "medium",
+      y: 130
+    },
+    {
+      name: "DIFFICULT",
+      key: "hard",
+      y: 190
+    }
+  ];
 
-  const choices = [
-    {
-      name: "EASY",
-      key: "easy",
-      y: 70
-    },
-    {
-      name: "MEDIUM",
-      key: "medium",
-      y: 130
-    },
-    {
-      name: "DIFFICULT",
-      key: "hard",
-      y: 190
-    }
-  ];
+  choices.forEach((choice) => {
+    const selected =
+      selectedDifficulty === choice.key;
 
-  choices.forEach((choice) => {
-    const selected =
-      selectedDifficulty === choice.key;
+    stroke(
+      selected ? COLORS.red : COLORS.black
+    );
 
-    stroke(
-      selected ? COLORS.red : COLORS.black
-    );
+    strokeWeight(
+      selected ? 3 : 1
+    );
 
-    strokeWeight(
-      selected ? 3 : 1
-    );
+    fill(
+      selected ? COLORS.paleRed : COLORS.white
+    );
 
-    fill(
-      selected ? COLORS.paleRed : COLORS.white
-    );
+    rect(
+      65,
+      choice.y,
+      270,
+      55,
+      12
+    );
 
-    rect(
-      65,
-      choice.y,
-      270,
-      55,
-      12
-    );
+    noStroke();
+    fill(COLORS.black);
+    textStyle(BOLD);
+    textSize(17);
 
-    noStroke();
-    fill(COLORS.black);
-    textStyle(BOLD);
-    textSize(17);
+    text(
+      choice.name,
+      200,
+      choice.y + 19
+    );
+  });
 
-    text(
-      choice.name,
-      200,
-      choice.y + 19
-    );
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(15);
 
-    textStyle(NORMAL);
-    textSize(11);
+  text("CHOOSE DIFFICULTY", 200, 290);
 
-    text(
-      choice.detail,
-      200,
-      choice.y + 38
-    );
-  });
+  fill(COLORS.black);
+  textSize(23);
 
-  noStroke();
-  fill(COLORS.black);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(15);
+  text(
+    secondsLeft,
+    200,
+    313
+  );
 
-  text("CHOOSE DIFFICULTY", 200, 290);
+  drawButton("START", 115, 330, 170, 38);
 
-  fill(COLORS.black);
-  textSize(23);
-
-  text(
-    secondsLeft,
-    200,
-    313
-  );
-
-  drawButton("START", 115, 330, 170, 38);
-
-  if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
-    beginGame();
-  }
+  if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
+    beginGame();
+  }
 }
 
 /* LOADING SCREEN */
 
 function drawLoadingScreen() {
-  fill(COLORS.black);
-  noStroke();
-  textSize(15);
+  fill(COLORS.black);
+  noStroke();
+  textSize(15);
 
-  text("Loading...", 200, 185);
+  text("Loading...", 200, 185);
 
-  const progress = constrain(
-    (millis() - loadingStartedAt) / 1800,
-    0,
-    1
-  );
+  const progress = constrain(
+    (millis() - loadingStartedAt) / 1800,
+    0,
+    1
+  );
 
-  noFill();
-  stroke(COLORS.black);
-  strokeWeight(2);
+  noFill();
+  stroke(COLORS.black);
+  strokeWeight(2);
 
-  rect(75, 225, 250, 16, 8);
+  rect(75, 225, 250, 16, 8);
 
-  noStroke();
-  fill(COLORS.red);
+  noStroke();
+  fill(COLORS.red);
 
-  rect(
-    75,
-    225,
-    250 * progress,
-    16,
-    8
-  );
+  rect(
+    75,
+    225,
+    250 * progress,
+    16,
+    8
+  );
 
-  if (progress >= 1) {
-    gameState = "preparation";
-    preparationStartedAt = millis();
-  }
+  if (progress >= 1) {
+    gameState = "preparation";
+    preparationStartedAt = millis();
+
+    fallingNotes = [];
+    fallingBoulders = [];
+
+    nextSpawnAt = 0;
+    nextBoulderSpawnAt = 0;
+  }
 }
 
 /* PREPARATION COUNTDOWN */
 
 function drawPreparationScreen() {
-  drawGameplayHUD(true);
-  drawPlayer();
+  drawGameplayHUD(true);
+  drawPlayer();
 
-  const elapsed =
-    millis() - preparationStartedAt;
+  const elapsed =
+    millis() - preparationStartedAt;
 
-  if (elapsed < GET_READY_DURATION) {
-    fill(COLORS.red);
-    noStroke();
-    textStyle(BOLD);
-    textSize(27);
+  if (elapsed < GET_READY_DURATION) {
+    fill(COLORS.red);
+    noStroke();
+    textStyle(BOLD);
+    textSize(27);
 
-    text("GET READY...", 200, 175);
-    return;
-  }
+    text("GET READY...", 200, 175);
+    return;
+  }
 
-  const countdownElapsed =
-    elapsed - GET_READY_DURATION;
+  const countdownElapsed =
+    elapsed - GET_READY_DURATION;
 
-  if (countdownElapsed < COUNTDOWN_DURATION) {
-    const countdown =
-      3 - floor(countdownElapsed / 1000);
+  if (countdownElapsed < COUNTDOWN_DURATION) {
+    const countdown =
+      3 - floor(countdownElapsed / 1000);
 
-    fill(COLORS.red);
-    noStroke();
-    textStyle(BOLD);
-    textSize(38);
+    fill(COLORS.red);
+    noStroke();
+    textStyle(BOLD);
+    textSize(38);
 
-    text(countdown, 200, 175);
-    return;
-  }
+    text(countdown, 200, 175);
+    return;
+  }
 
-  if (
-    countdownElapsed <
-    COUNTDOWN_DURATION + GO_DURATION
-  ) {
-    fill(COLORS.red);
-    noStroke();
-    textStyle(BOLD);
-    textSize(38);
+  if (
+    countdownElapsed <
+    COUNTDOWN_DURATION + GO_DURATION
+  ) {
+    fill(COLORS.red);
+    noStroke();
+    textStyle(BOLD);
+    textSize(38);
 
-    text("GO!", 200, 175);
-    return;
-  }
+    text("GO!", 200, 175);
+    return;
+  }
 
-  gameState = "playing";
-  pausedFromPreparation = false;
-  lastTimerUpdate = millis();
+  /* TRANSITION INTO GAMEPLAY */
 
-  nextSpawnAt = millis() + 400;
-  nextBoulderSpawnAt = millis() + 2500;
+  gameState = "playing";
+  pausedFromPreparation = false;
 
-  fallingNotes = [];
-  fallingBoulders = [];
-  comboStreak = 0;
+  lastTimerUpdate = millis();
+
+  nextSpawnAt = millis() + 400;
+  nextBoulderSpawnAt = millis() + 2500;
+
+  fallingNotes = [];
+  fallingBoulders = [];
+
+  floatingMessages = [];
+  comboStreak = 0;
+
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
 }
 
 /* DIFFICULTY SETTINGS */
 
 function setDifficulty() {
-  if (selectedDifficulty === "easy") {
-    remainingTime = 90;
-    noteSpeed = 2.4;
-    spawnInterval = 1150;
-    boulderSpawnInterval = 5500;
-    player.speed = 5;
-  } else if (selectedDifficulty === "medium") {
-    remainingTime = 60;
-    noteSpeed = 3.3;
-    spawnInterval = 900;
-    boulderSpawnInterval = 4500;
-    player.speed = 5.5;
-  } else {
-    remainingTime = 45;
-    noteSpeed = 4.2;
-    spawnInterval = 720;
-    boulderSpawnInterval = 3500;
-    player.speed = 6;
-  }
+  if (selectedDifficulty === "easy") {
+    remainingTime = 90;
+    noteSpeed = 2.4;
+    spawnInterval = 1150;
+    boulderSpawnInterval = 5500;
+    player.speed = 5;
+
+  } else if (selectedDifficulty === "medium") {
+    remainingTime = 60;
+    noteSpeed = 3.3;
+    spawnInterval = 900;
+    boulderSpawnInterval = 4500;
+    player.speed = 5.5;
+
+  } else {
+    remainingTime = 45;
+    noteSpeed = 4.2;
+    spawnInterval = 720;
+    boulderSpawnInterval = 3500;
+    player.speed = 6;
+  }
 }
 
 /* PLAYER */
 
 function drawPlayer() {
-  drawCharacterImage(
-    selectedCharacter,
-    player.x,
-    player.y,
-    player.width,
-    player.height
-  );
+  drawCharacterImage(
+    selectedCharacter,
+    player.x,
+    player.y,
+    player.width,
+    player.height
+  );
 }
 
 function movePlayer() {
-  if (movingLeft) {
-    player.x -= player.speed;
-  }
+  if (movingLeft) {
+    player.x -= player.speed;
+  }
 
-  if (movingRight) {
-    player.x += player.speed;
-  }
+  if (movingRight) {
+    player.x += player.speed;
+  }
 
-  if (touchTargetX !== null) {
-    player.x = lerp(
-      player.x,
-      touchTargetX,
-      0.35
-    );
-  }
+  if (touchTargetX !== null) {
+    player.x = lerp(
+      player.x,
+      touchTargetX,
+      0.35
+    );
+  }
 
-  player.x = constrain(
-    player.x,
-    player.width / 2 + 5,
-    width - player.width / 2 - 5
-  );
+  player.x = constrain(
+    player.x,
+    player.width / 2 + 5,
+    width - player.width / 2 - 5
+  );
 }
 
-/* NOTE SPAWNING */
+/* COIN SPAWNING */
 
 function spawnNote() {
-  // Only one falling object now: the coin (noteImages[0]).
-  const type = 0;
-  const size = 50;
+  const size = 50;
 
-  fallingNotes.push({
-    type,
-    x: random(28, width - 28),
-    y: -size,
-    size,
-    speed: noteSpeed * random(0.88, 1.12)
-  });
+  fallingNotes.push({
+    x: random(28, width - 28),
+    y: -size,
+    size: size,
+    speed: noteSpeed * random(0.88, 1.12)
+  });
+}
+
+/* DRAW FALLING COINS */
+
+function drawCoin(coin) {
+  if (
+    coinImage &&
+    coinImage.width > 0
+  ) {
+    image(
+      coinImage,
+      coin.x,
+      coin.y,
+      coin.size,
+      coin.size
+    );
+  } else {
+    // Temporary fallback while the image loads.
+    noStroke();
+    fill(COLORS.red);
+
+    circle(
+      coin.x,
+      coin.y,
+      coin.size
+    );
+  }
 }
 
 /* BOULDER SPAWNING */
 
 function spawnBoulder() {
-  fallingBoulders.push({
-    x: random(30, width - 30),
-    y: -45,
-    size: 38,
-    speed: noteSpeed * random(0.9, 1.2)
-  });
+  fallingBoulders.push({
+    x: random(30, width - 30),
+    y: -45,
+    size: 38,
+    speed: noteSpeed * random(0.9, 1.2)
+  });
 }
 
 /* DRAW BOULDERS */
 
 function drawBoulder(boulder) {
-  if (BoulderImage && BoulderImage.width > 0) {
-    image(
-      BoulderImage,
-      boulder.x,
-      boulder.y,
-      boulder.size,
-      boulder.size
-    );
-  } else {
-    fill(COLORS.gray);
-    noStroke();
-    circle(
-      boulder.x,
-      boulder.y,
-      boulder.size
-    );
-  }
+  if (
+    BoulderImage &&
+    BoulderImage.width > 0
+  ) {
+    image(
+      BoulderImage,
+      boulder.x,
+      boulder.y,
+      boulder.size,
+      boulder.size
+    );
+  } else {
+    fill(COLORS.gray);
+    noStroke();
+
+    circle(
+      boulder.x,
+      boulder.y,
+      boulder.size
+    );
+  }
 }
 
 /* BOULDER COLLISION */
 
 function isBoulderCaught(boulder) {
-  const playerLeft = player.x - 43;
-  const playerRight = player.x + 43;
-  const playerTop = player.y - 48;
-  const playerBottom = player.y + 48;
+  const playerLeft = player.x - 43;
+  const playerRight = player.x + 43;
+  const playerTop = player.y - 48;
+  const playerBottom = player.y + 48;
 
-  return (
-    boulder.x + boulder.size / 2 > playerLeft &&
-    boulder.x - boulder.size / 2 < playerRight &&
-    boulder.y + boulder.size / 2 > playerTop &&
-    boulder.y - boulder.size / 2 < playerBottom
-  );
+  return (
+    boulder.x + boulder.size / 2 > playerLeft &&
+    boulder.x - boulder.size / 2 < playerRight &&
+    boulder.y + boulder.size / 2 > playerTop &&
+    boulder.y - boulder.size / 2 < playerBottom
+  );
 }
 
 /* UPDATE BOULDERS */
 
 function updateAndDrawBoulders() {
-  for (
-    let i = fallingBoulders.length - 1;
-    i >= 0;
-    i--
-  ) {
-    const boulder = fallingBoulders[i];
+  for (
+    let i = fallingBoulders.length - 1;
+    i >= 0;
+    i--
+  ) {
+    const boulder = fallingBoulders[i];
 
-    boulder.y += boulder.speed;
+    boulder.y += boulder.speed;
 
-    drawBoulder(boulder);
+    drawBoulder(boulder);
 
-    if (isBoulderCaught(boulder)) {
-      fallingBoulders.splice(i, 1);
+    if (isBoulderCaught(boulder)) {
+      fallingBoulders.splice(i, 1);
 
-      playRockSound();
+      playRockSound();
 
-      lives -= 1;
-      comboStreak = 0;
+      lives -= 1;
+      comboStreak = 0;
 
-      floatingMessages.push({
-        text: "BOULDER HIT!",
-        x: constrain(boulder.x, 50, 350),
-        y: 345,
-        until: millis() + 850
-      });
+      floatingMessages.push({
+        text: "BOULDER HIT!",
+        x: constrain(boulder.x, 50, 350),
+        y: 345,
+        until: millis() + 850
+      });
 
-      if (lives <= 0) {
-        endGame("lives");
-        return;
-      }
-    } else if (
-      boulder.y - boulder.size / 2 > height
-    ) {
-      fallingBoulders.splice(i, 1);
-    }
-  }
+      if (lives <= 0) {
+        endGame("lives");
+        return;
+      }
+
+    } else if (
+      boulder.y - boulder.size / 2 > height
+    ) {
+      fallingBoulders.splice(i, 1);
+    }
+  }
 }
 
 /* MAIN GAMEPLAY */
 
 function playGame() {
-  updateTimer();
-  movePlayer();
+  updateTimer();
 
-  if (gameState !== "playing") {
-    return;
-  }
+  if (gameState !== "playing") {
+    return;
+  }
 
-  if (millis() >= nextSpawnAt) {
-    spawnNote();
+  movePlayer();
 
-    nextSpawnAt =
-      millis() +
-      spawnInterval * random(0.8, 1.2);
-  }
+  if (millis() >= nextSpawnAt) {
+    spawnNote();
 
-  if (millis() >= nextBoulderSpawnAt) {
-    spawnBoulder();
+    nextSpawnAt =
+      millis() +
+      spawnInterval * random(0.8, 1.2);
+  }
 
-    nextBoulderSpawnAt =
-      millis() +
-      boulderSpawnInterval * random(0.8, 1.2);
-  }
+  if (millis() >= nextBoulderSpawnAt) {
+    spawnBoulder();
 
-  updateAndDrawNotes();
+    nextBoulderSpawnAt =
+      millis() +
+      boulderSpawnInterval * random(0.8, 1.2);
+  }
 
-  if (gameState !== "playing") {
-    return;
-  }
+  /*
+    Draw all gameplay objects before the player.
+    This keeps the player visible above falling objects.
+  */
 
-  updateAndDrawBoulders();
+  updateAndDrawNotes();
 
-  if (gameState !== "playing") {
-    return;
-  }
+  if (gameState !== "playing") {
+    return;
+  }
 
-  drawPlayer();
-  drawFloatingMessages();
+  updateAndDrawBoulders();
 
-  drawGameplayHUD(true);
+  if (gameState !== "playing") {
+    return;
+  }
+
+  drawPlayer();
+
+  drawFloatingMessages();
+
+  drawGameplayHUD(true);
 }
 
 /* TIMER */
 
 function updateTimer() {
-  const now = millis();
+  const now = millis();
 
-  remainingTime = max(
-    0,
-    remainingTime -
-      (now - lastTimerUpdate) / 1000
-  );
+  remainingTime = max(
+    0,
+    remainingTime -
+      (now - lastTimerUpdate) / 1000
+  );
 
-  lastTimerUpdate = now;
+  lastTimerUpdate = now;
 
-  if (remainingTime <= 0) {
-    remainingTime = 0;
-    endGame("time");
-  }
+  if (remainingTime <= 0) {
+    remainingTime = 0;
+    endGame("time");
+  }
 }
 
 /* GAMEPLAY HUD */
 
 function drawGameplayHUD(showPause) {
-  noStroke();
-  fill(COLORS.black);
-  rect(0, 0, width, 48);
+  noStroke();
+  fill(COLORS.black);
+  rect(0, 0, width, 48);
 
-  const secs = ceil(remainingTime);
+  const secs = ceil(remainingTime);
 
-  fill(
-    secs <= 15
-      ? "#FF7777"
-      : COLORS.white
-  );
+  fill(
+    secs <= 15
+      ? "#FF7777"
+      : COLORS.white
+  );
 
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(25);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(25);
 
-  text(
-    floor(secs / 60) +
-      ":" +
-      String(secs % 60).padStart(2, "0"),
-    200,
-    24
-  );
+  text(
+    floor(secs / 60) +
+      ":" +
+      String(secs % 60).padStart(2, "0"),
+    200,
+    24
+  );
 
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(14);
+  fill(COLORS.black);
+  noStroke();
+  textStyle(BOLD);
+  textSize(14);
 
-  // BLESSINGS AND RECEIVED ON SEPARATE LINES
+  text(
+    "BLESSINGS",
+    53,
+    58
+  );
 
-  text(
-    "BLESSINGS",
-    53,
-    58
-  );
+  text(
+    "RECEIVED:",
+    53,
+    76
+  );
 
-  text(
-    "RECEIVED:",
-    53,
-    76
-  );
+  textSize(34);
 
-  // SCORE NUMBER ON THE RIGHT, ENLARGED
+  text(
+    score,
+    115,
+    67
+  );
 
-  textSize(34);
+  drawLifeIcons();
 
-  text(
-    score,
-    115,
-    67
-  );
-
-  drawLifeIcons();
-
-  if (showPause) {
-    drawPauseIcon();
-  }
+  if (showPause) {
+    drawPauseIcon();
+  }
 }
 
-/* NOTE MOVEMENT AND COLLISION */
+/* COIN MOVEMENT AND COLLISION */
 
 function updateAndDrawNotes() {
-  for (
-    let i = fallingNotes.length - 1;
-    i >= 0;
-    i--
-  ) {
-    const note = fallingNotes[i];
+  for (
+    let i = fallingNotes.length - 1;
+    i >= 0;
+    i--
+  ) {
+    const coin = fallingNotes[i];
 
-    note.y += note.speed;
+    coin.y += coin.speed;
 
-    const img = noteImages[note.type];
+    drawCoin(coin);
 
-    if (img && img.width > 0) {
-      image(
-        img,
-        note.x,
-        note.y,
-        note.size,
-        note.size
-      );
-    } else {
-      fill(COLORS.black);
-      noStroke();
-      textSize(28);
-      text("♪", note.x, note.y);
-    }
+    if (isNoteCaught(coin)) {
+      playCoinSound();
 
-    if (isNoteCaught(note)) {
-      playCoinSound();
+      score += 1;
+      comboStreak += 1;
 
-      score += 1;
-      comboStreak += 1;
+      floatingMessages.push({
+        text: "+1",
+        x: coin.x,
+        y: coin.y,
+        until: millis() + 650
+      });
 
-      floatingMessages.push({
-        text: "+1",
-        x: note.x,
-        y: note.y,
-        until: millis() + 650
-      });
+      let earnedComboBonus = false;
 
-      let earnedComboBonus = false;
+      if (comboStreak % 5 === 0) {
+        score += 5;
+        earnedComboBonus = true;
+      }
 
-      if (comboStreak % 5 === 0) {
-        score += 5;
-        earnedComboBonus = true;
-      }
+      const milestoneMessage = checkMilestoneMessage();
 
-      const milestoneMessage = checkMilestoneMessage();
+      if (milestoneMessage) {
+        floatingMessages.push({
+          text: milestoneMessage,
+          x: coin.x,
+          y: coin.y - 24,
+          until: millis() + 1200
+        });
 
-      if (milestoneMessage) {
-        floatingMessages.push({
-          text: milestoneMessage,
-          x: note.x,
-          y: note.y - 24,
-          until: millis() + 1200
-        });
+        playMilestoneEffect();
 
-        playMilestoneEffect();
-      } else if (earnedComboBonus) {
-        floatingMessages.push({
-          text: "COMBO +5",
-          x: note.x,
-          y: note.y - 24,
-          until: millis() + 1200
-        });
-      }
+      } else if (earnedComboBonus) {
+        floatingMessages.push({
+          text: "COMBO +5",
+          x: coin.x,
+          y: coin.y - 24,
+          until: millis() + 1200
+        });
+      }
 
-      updateHighScore();
-      fallingNotes.splice(i, 1);
+      updateHighScore();
 
-    } else if (
-      note.y - note.size / 2 > height
-    ) {
-      fallingNotes.splice(i, 1);
-    }
-  }
+      fallingNotes.splice(i, 1);
+
+    } else if (
+      coin.y - coin.size / 2 > height
+    ) {
+      fallingNotes.splice(i, 1);
+    }
+  }
 }
 
-/* NOTE COLLISION DETECTION */
+/* COIN COLLISION DETECTION */
 
-function isNoteCaught(note) {
-  const playerLeft = player.x - 43;
-  const playerRight = player.x + 43;
-  const playerTop = player.y - 48;
-  const playerBottom = player.y + 48;
+function isNoteCaught(coin) {
+  const playerLeft = player.x - 43;
+  const playerRight = player.x + 43;
+  const playerTop = player.y - 48;
+  const playerBottom = player.y + 48;
 
-  return (
-    note.x + note.size / 2 > playerLeft &&
-    note.x - note.size / 2 < playerRight &&
-    note.y + note.size / 2 > playerTop &&
-    note.y - note.size / 2 < playerBottom
-  );
+  return (
+    coin.x + coin.size / 2 > playerLeft &&
+    coin.x - coin.size / 2 < playerRight &&
+    coin.y + coin.size / 2 > playerTop &&
+    coin.y - coin.size / 2 < playerBottom
+  );
 }
 
 /* FLOATING SCORE MESSAGES */
 
 function drawFloatingMessages() {
-  floatingMessages = floatingMessages.filter(
-    (message) => message.until > millis()
-  );
+  floatingMessages = floatingMessages.filter(
+    (message) => message.until > millis()
+  );
 
-  floatingMessages.forEach((message) => {
-    const alpha = map(
-      message.until - millis(),
-      0,
-      1200,
-      0,
-      255,
-      true
-    );
+  floatingMessages.forEach((message) => {
+    const alpha = map(
+      message.until - millis(),
+      0,
+      1200,
+      0,
+      255,
+      true
+    );
 
-    fill(214, 40, 40, alpha);
-    noStroke();
-    textStyle(BOLD);
-    textSize(15);
+    fill(214, 40, 40, alpha);
+    noStroke();
+    textStyle(BOLD);
+    textSize(15);
 
-    text(
-      message.text,
-      message.x,
-      message.y -
-        (1200 - (message.until - millis())) * 0.025
-    );
-  });
+    text(
+      message.text,
+      message.x,
+      message.y -
+        (1200 - (message.until - millis())) * 0.025
+    );
+  });
 }
 
 /* PAUSE SCREEN */
 
 function drawPauseScreen() {
-  drawGameplayHUD(false);
-  drawPlayer();
+  drawGameplayHUD(false);
+  drawPlayer();
 
-  fill(0, 0, 0, 150);
-  rect(0, 0, width, height);
+  fill(0, 0, 0, 150);
+  rect(0, 0, width, height);
 
-  drawPanel(55, 115, 290, 190);
+  drawPanel(55, 115, 290, 190);
 
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(27);
+  fill(COLORS.black);
+  noStroke();
+  textStyle(BOLD);
+  textSize(27);
 
-  text("PAUSED", 200, 155);
+  text("PAUSED", 200, 155);
 
-  drawIconButton("X", 88, 215, 52);
-  drawIconButton("RESTART", 174, 215, 52);
-  drawIconButton("PLAY", 260, 215, 52);
+  drawIconButton("X", 88, 215, 52);
+  drawIconButton("RESTART", 174, 215, 52);
+  drawIconButton("PLAY", 260, 215, 52);
 }
 
 /* GAME OVER SCREEN */
 
 function drawGameOverScreen() {
-  drawHeader("ROUND COMPLETE");
+  drawHeader("ROUND COMPLETE");
 
-  drawPanel(35, 105, 330, 250);
+  drawPanel(35, 105, 330, 250);
 
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(26);
+  fill(COLORS.black);
+  noStroke();
+  textStyle(BOLD);
+  textSize(26);
 
-  text(
-    gameOverReason === "time"
-      ? "WELL DONE!"
-      : "GAME OVER",
-    200,
-    140
-  );
+  text(
+    gameOverReason === "time"
+      ? "WELL DONE!"
+      : "GAME OVER",
+    200,
+    140
+  );
 
-  // BLESSINGS AND RECEIVED ON SEPARATE LINES
+  textSize(15);
 
-  textSize(15);
+  text(
+    "BLESSINGS",
+    200,
+    169
+  );
 
-  text(
-    "BLESSINGS",
-    200,
-    169
-  );
+  text(
+    "RECEIVED:",
+    200,
+    188
+  );
 
-  text(
-    "RECEIVED:",
-    200,
-    188
-  );
+  textSize(19);
 
-  // TOTAL SCORE DIRECTLY UNDER THE LABEL
+  text(
+    score,
+    200,
+    211
+  );
 
-  textSize(19);
+  textSize(14);
 
-  text(
-    score,
-    200,
-    211
-  );
+  text(
+    "BEST:",
+    200,
+    239
+  );
 
-  // BEST SCORE LABEL
+  textSize(19);
 
-  textSize(14);
+  text(
+    highScore,
+    200,
+    259
+  );
 
-  text(
-    "BEST:",
-    200,
-    239
-  );
+  drawButton(
+    "RESTART",
+    105,
+    275,
+    190,
+    34
+  );
 
-  // BEST SCORE DIRECTLY UNDER THE LABEL
-
-  textSize(19);
-
-  text(
-    highScore,
-    200,
-    259
-  );
-
-  // RESTART BUTTON
-
-  drawButton(
-    "RESTART",
-    105,
-    275,
-    190,
-    34
-  );
-
-  // CHANGE PLAYER BUTTON
-
-  drawButton(
-    "CHANGE PLAYER",
-    85,
-    315,
-    230,
-    32,
-    false
-  );
+  drawButton(
+    "CHANGE PLAYER",
+    85,
+    315,
+    230,
+    32,
+    false
+  );
 }
 
 /* END GAME */
 
 function endGame(reason) {
-  if (gameState !== "playing") {
-    return;
-  }
+  if (gameState !== "playing") {
+    return;
+  }
 
-  gameOverReason = reason;
-  gameState = "gameover";
+  gameOverReason = reason;
+  gameState = "gameover";
 
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
 
-  updateHighScore();
+  updateHighScore();
 }
 
 /* START AND RESTART */
 
 function beginGame() {
-  score = 0;
-  lives = STARTING_LIVES;
+  score = 0;
+  lives = STARTING_LIVES;
 
-  fallingNotes = [];
-  fallingBoulders = [];
-  floatingMessages = [];
+  fallingNotes = [];
+  fallingBoulders = [];
+  floatingMessages = [];
 
-  comboStreak = 0;
+  comboStreak = 0;
 
-  milestonesShown = {
-    25: false,
-    50: false,
-    75: false,
-    100: false
-  };
+  milestonesShown = {
+    25: false,
+    50: false,
+    75: false,
+    100: false
+  };
 
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
 
-  pausedFromPreparation = false;
+  pausedFromPreparation = false;
 
-  setDifficulty();
+  setDifficulty();
 
-  player.x = width / 2;
-  player.y = height - 72;
+  player.x = width / 2;
+  player.y = height - 72;
 
-  gameState = "loading";
-  loadingStartedAt = millis();
+  gameState = "loading";
+  loadingStartedAt = millis();
 }
 
 function restartGame() {
-  beginGame();
+  beginGame();
 }
 
 /* EXIT TO HOME SCREEN */
 
 function exitToHome() {
-  gameState = "start";
+  gameState = "start";
 
-  pausedFromPreparation = false;
+  pausedFromPreparation = false;
 
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
 
-  fallingNotes = [];
-  fallingBoulders = [];
-  floatingMessages = [];
-  comboStreak = 0;
+  fallingNotes = [];
+  fallingBoulders = [];
+  floatingMessages = [];
 
-  syncBackgroundAudio();
+  comboStreak = 0;
+
+  syncBackgroundAudio();
 }
 
 /* MOUSE AND TOUCH CONTROLS */
 
 function handlePointerPress(x, y) {
-  if (
-    millis() - lastPointerActionTime < 100
-  ) {
-    return;
-  }
+  if (
+    millis() - lastPointerActionTime < 100
+  ) {
+    return;
+  }
 
-  lastPointerActionTime = millis();
+  lastPointerActionTime = millis();
 
-  /* BACK BUTTON */
+  /* BACK BUTTON */
 
-  if (
-    [
-      "characterSelect",
-      "difficultySelect"
-    ].includes(gameState) &&
-    x >= 15 &&
-    x <= 53 &&
-    y >= 355 &&
-    y <= 385
-  ) {
-    if (gameState === "characterSelect") {
-      gameState = "start";
-    } else if (gameState === "difficultySelect") {
-      openCharacterSelect();
-    }
+  if (
+    [
+      "characterSelect",
+      "difficultySelect"
+    ].includes(gameState) &&
+    x >= 15 &&
+    x <= 53 &&
+    y >= 355 &&
+    y <= 385
+  ) {
+    if (gameState === "characterSelect") {
+      gameState = "start";
 
-    return;
-  }
+    } else if (gameState === "difficultySelect") {
+      openCharacterSelect();
+    }
 
-  /* HOME SCREEN */
+    return;
+  }
 
-  if (
-    gameState === "start" &&
-    x >= 115 && x <= 285 &&
-    y >= 330 && y <= 368
-  ) {
-    openCharacterSelect();
-    return;
-  }
+  /* HOME SCREEN */
 
-  /* CHARACTER SELECTION */
+  if (
+    gameState === "start" &&
+    x >= 115 && x <= 285 &&
+    y >= 330 && y <= 368
+  ) {
+    openCharacterSelect();
+    return;
+  }
 
-  else if (gameState === "characterSelect") {
-    if (y > 95 && y < 260) {
-      if (x > 45 && x < 185) {
-        selectedCharacter = 0;
-      }
+  /* CHARACTER SELECTION */
 
-      if (x > 215 && x < 355) {
-        selectedCharacter = 1;
-      }
-    }
+  else if (gameState === "characterSelect") {
+    if (y > 95 && y < 260) {
+      if (x > 45 && x < 185) {
+        selectedCharacter = 0;
+      }
 
-    if (
-      x > 115 && x < 285 &&
-      y > 330 && y < 370
-    ) {
-      openDifficultySelect();
-    }
-  }
+      if (x > 215 && x < 355) {
+        selectedCharacter = 1;
+      }
+    }
 
-  /* DIFFICULTY SELECTION */
+    if (
+      x > 115 && x < 285 &&
+      y > 330 && y < 370
+    ) {
+      openDifficultySelect();
+    }
+  }
 
-  else if (gameState === "difficultySelect") {
+  /* DIFFICULTY SELECTION */
 
-    // Full-width hitboxes for all difficulty choices.
+  else if (gameState === "difficultySelect") {
+    if (x >= 65 && x <= 335) {
+      if (y >= 70 && y <= 125) {
+        selectedDifficulty = "easy";
 
-    if (x >= 65 && x <= 335) {
-      if (y >= 90 && y <= 145) {
-        selectedDifficulty = "easy";
+      } else if (y >= 130 && y <= 185) {
+        selectedDifficulty = "medium";
 
-      } else if (y >= 150 && y <= 205) {
-        selectedDifficulty = "medium";
+      } else if (y >= 190 && y <= 245) {
+        selectedDifficulty = "hard";
+      }
+    }
 
-      } else if (y >= 210 && y <= 265) {
-        selectedDifficulty = "hard";
-      }
-    }
+    if (
+      x > 115 && x < 285 &&
+      y > 330 && y < 370
+    ) {
+      beginGame();
+    }
+  }
 
-    if (
-      x > 115 && x < 285 &&
-      y > 330 && y < 370
-    ) {
-      beginGame();
-    }
-  }
+  /* PAUSE BUTTON */
 
-  /* PAUSE BUTTON */
+  else if (
+    (
+      gameState === "playing" ||
+      gameState === "preparation"
+    ) &&
+    x >= 352 && x <= 392 &&
+    y >= 5 && y <= 43
+  ) {
+    pauseGame();
+  }
 
-  else if (
-    (
-      gameState === "playing" ||
-      gameState === "preparation"
-    ) &&
-    x >= 352 && x <= 392 &&
-    y >= 5 && y <= 43
-  ) {
-    pauseGame();
-  }
+  /* PAUSE SCREEN */
 
-  /* PAUSE SCREEN */
+  else if (gameState === "paused") {
+    if (
+      x >= 88 && x <= 140 &&
+      y >= 215 && y <= 267
+    ) {
+      exitToHome();
 
-  else if (gameState === "paused") {
-    if (
-      x >= 88 && x <= 140 &&
-      y >= 215 && y <= 267
-    ) {
-      exitToHome();
+    } else if (
+      x >= 174 && x <= 226 &&
+      y >= 215 && y <= 267
+    ) {
+      restartGame();
 
-    } else if (
-      x >= 174 && x <= 226 &&
-      y >= 215 && y <= 267
-    ) {
-      restartGame();
+    } else if (
+      x >= 260 && x <= 312 &&
+      y >= 215 && y <= 267
+    ) {
+      resumeGame();
+    }
+  }
 
-    } else if (
-      x >= 260 && x <= 312 &&
-      y >= 215 && y <= 267
-    ) {
-      resumeGame();
-    }
-  }
+  /* GAME OVER SCREEN */
 
-  /* GAME OVER SCREEN */
+  else if (gameState === "gameover") {
+    if (
+      x > 105 && x < 295 &&
+      y > 270 && y < 309
+    ) {
+      restartGame();
 
-  else if (gameState === "gameover") {
-    if (
-      x > 105 && x < 295 &&
-      y > 270 && y < 309
-    ) {
-      restartGame();
-
-    } else if (
-      x > 85 && x < 315 &&
-      y > 310 && y < 347
-    ) {
-      openCharacterSelect();
-    }
-  }
+    } else if (
+      x > 85 && x < 315 &&
+      y > 310 && y < 347
+    ) {
+      openCharacterSelect();
+    }
+  }
 }
 
 /* PAUSE AND RESUME */
 
 function pauseGame() {
-  if (
-    gameState === "playing" ||
-    gameState === "preparation"
-  ) {
-    pausedFromPreparation =
-      gameState === "preparation";
+  if (
+    gameState === "playing" ||
+    gameState === "preparation"
+  ) {
+    pausedFromPreparation =
+      gameState === "preparation";
 
-    gameState = "paused";
-    pausedAt = millis();
+    gameState = "paused";
+    pausedAt = millis();
 
-    movingLeft = false;
-    movingRight = false;
-    touchTargetX = null;
-  }
+    movingLeft = false;
+    movingRight = false;
+    touchTargetX = null;
+  }
 }
 
 function resumeGame() {
-  if (gameState === "paused") {
-    const pauseDuration = millis() - pausedAt;
+  if (gameState === "paused") {
+    const pauseDuration = millis() - pausedAt;
 
-    if (pausedFromPreparation) {
-      preparationStartedAt += pauseDuration;
+    if (pausedFromPreparation) {
+      preparationStartedAt += pauseDuration;
 
-      gameState = "preparation";
-      pausedFromPreparation = false;
+      gameState = "preparation";
+      pausedFromPreparation = false;
 
-    } else {
-      gameState = "playing";
-      lastTimerUpdate = millis();
+    } else {
+      gameState = "playing";
+      lastTimerUpdate = millis();
 
-      nextSpawnAt += pauseDuration;
-      nextBoulderSpawnAt += pauseDuration;
-    }
-  }
+      nextSpawnAt += pauseDuration;
+      nextBoulderSpawnAt += pauseDuration;
+    }
+  }
 }
 
 /* MOUSE INPUT */
 
 function mousePressed() {
-  unlockAudio();
+  unlockAudio();
 
-  if (gameCanvas) {
-    gameCanvas.elt.focus();
-  }
+  if (gameCanvas) {
+    gameCanvas.elt.focus();
+  }
 
-  handlePointerPress(mouseX, mouseY);
-  syncBackgroundAudio();
+  handlePointerPress(mouseX, mouseY);
+  syncBackgroundAudio();
 
-  return false;
+  return false;
 }
 
 /* TOUCH INPUT */
 
 function touchStarted() {
-  unlockAudio();
+  unlockAudio();
 
-  if (gameCanvas) {
-    gameCanvas.elt.focus();
-  }
+  if (gameCanvas) {
+    gameCanvas.elt.focus();
+  }
 
-  if (touches.length) {
-    handlePointerPress(
-      touches[0].x,
-      touches[0].y
-    );
+  if (touches.length) {
+    handlePointerPress(
+      touches[0].x,
+      touches[0].y
+    );
 
-    if (
-      gameState === "playing" ||
-      gameState === "preparation"
-    ) {
-      touchTargetX = touches[0].x;
-    }
-  }
+    if (
+      gameState === "playing" ||
+      gameState === "preparation"
+    ) {
+      touchTargetX = touches[0].x;
+    }
+  }
 
-  syncBackgroundAudio();
+  syncBackgroundAudio();
 
-  return false;
+  return false;
 }
 
 function touchMoved() {
-  if (
-    touchTargetX !== null &&
-    touches.length
-  ) {
-    touchTargetX = touches[0].x;
-    return false;
-  }
+  if (
+    touchTargetX !== null &&
+    touches.length
+  ) {
+    touchTargetX = touches[0].x;
+    return false;
+  }
 }
 
 function touchEnded() {
-  if (!touches.length) {
-    touchTargetX = null;
-  }
+  if (!touches.length) {
+    touchTargetX = null;
+  }
 }
 
 /* KEYBOARD CONTROLS */
 
 function handleKeyboardDown(event) {
-  const key = (event.key || "").toLowerCase();
+  const key = (event.key || "").toLowerCase();
 
-  if (
-    event.code === "ArrowLeft" ||
-    key === "a"
-  ) {
-    event.preventDefault();
-    movingLeft = true;
-  }
+  if (
+    event.code === "ArrowLeft" ||
+    key === "a"
+  ) {
+    event.preventDefault();
+    movingLeft = true;
+  }
 
-  if (
-    event.code === "ArrowRight" ||
-    key === "d"
-  ) {
-    event.preventDefault();
-    movingRight = true;
-  }
+  if (
+    event.code === "ArrowRight" ||
+    key === "d"
+  ) {
+    event.preventDefault();
+    movingRight = true;
+  }
 
-  if (
-    (key === "p" ||
-      event.key === "Escape") &&
-    (
-      gameState === "playing" ||
-      gameState === "preparation"
-    )
-  ) {
-    pauseGame();
+  if (
+    (key === "p" ||
+      event.key === "Escape") &&
+    (
+      gameState === "playing" ||
+      gameState === "preparation"
+    )
+  ) {
+    pauseGame();
 
-  } else if (
-    (key === "p" ||
-      event.key === "Escape") &&
-    gameState === "paused"
-  ) {
-    resumeGame();
-  }
+  } else if (
+    (key === "p" ||
+      event.key === "Escape") &&
+    gameState === "paused"
+  ) {
+    resumeGame();
+  }
 }
 
 function handleKeyboardUp(event) {
-  const key = (event.key || "").toLowerCase();
+  const key = (event.key || "").toLowerCase();
 
-  if (
-    event.code === "ArrowLeft" ||
-    key === "a"
-  ) {
-    movingLeft = false;
-  }
+  if (
+    event.code === "ArrowLeft" ||
+    key === "a"
+  ) {
+    movingLeft = false;
+  }
 
-  if (
-    event.code === "ArrowRight" ||
-    key === "d"
-  ) {
-    movingRight = false;
-  }
+  if (
+    event.code === "ArrowRight" ||
+    key === "d"
+  ) {
+    movingRight = false;
+  }
 }
 
 /* RESET MOVEMENT WHEN WINDOW LOSES FOCUS */
 
 window.addEventListener("blur", () => {
-  movingLeft = false;
-  movingRight = false;
-  touchTargetX = null;
+  movingLeft = false;
+  movingRight = false;
+  touchTargetX = null;
 });

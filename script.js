@@ -1269,19 +1269,19 @@ function setDifficulty() {
   if (selectedDifficulty === "easy") {
     remainingTime = 90;
     noteSpeed = 2.4;
-    spawnInterval = 1150;
+    spawnInterval = 1700;
     boulderSpawnInterval = 5500;
     player.speed = 5;
   } else if (selectedDifficulty === "medium") {
     remainingTime = 60;
     noteSpeed = 3.3;
-    spawnInterval = 900;
+    spawnInterval = 1350;
     boulderSpawnInterval = 4500;
     player.speed = 5.5;
   } else {
     remainingTime = 45;
     noteSpeed = 4.2;
-    spawnInterval = 720;
+    spawnInterval = 1100;
     boulderSpawnInterval = 3500;
     player.speed = 6;
   }

@@ -1142,8 +1142,8 @@ function drawDifficultyScreen() {
   choices.forEach((choice) => {
     const selected = selectedDifficulty === choice.key;
 
-    stroke(selected ? COLORS.red : COLORS.lightGray);
-    strokeWeight(2);
+    stroke(COLORS.black);
+    strokeWeight(1);
     fill(selected ? COLORS.red : COLORS.white);
     rect(75, choice.y, 250, 48, 24);
 

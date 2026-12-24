@@ -24,7 +24,7 @@ const characterNames = [
 ];
 
 const noteFiles = [
-  "assets/BUGCoin.png"
+  "assets/Coin1.png"
 ];
 
 /* ASSETS */

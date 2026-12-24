@@ -838,8 +838,8 @@ function drawHeader(subtitle) {
   textStyle(BOLD);
   textSize(25);
 
-  text(GAME_TITLE, 200, 35);
-
+  text(GAME_TITLE, 200, subtitle ? 35 : 55);
+  
   if (subtitle) {
     textStyle(NORMAL);
     textSize(12);

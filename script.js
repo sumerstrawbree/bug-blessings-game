@@ -38,6 +38,14 @@ let GameplayBackgroundImage;
 let characterElements = [];
 let noteImages = [];
 
+/* HOME SCREEN MUSIC NOTES */
+
+let homeMusicNotes = [];
+let nextHomeNoteAt = 0;
+let nextHomeNoteCharacter = 0;
+
+const HOME_NOTE_SYMBOLS = ["♪", "♫", "♬"];
+
 /* INTRO LOADING */
 
 let introLoadingStartedAt = 0;
@@ -145,7 +153,7 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
 
-  GameplayBackgroundImage = loadImage("assets/BackgroundTest1.png");
+  GameplayBackgroundImage = loadImage("assets/BackgroundTest2.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -842,6 +850,75 @@ function drawBackButton() {
   strokeJoin(MITER);
 }
 
+/* FLOATING HOME SCREEN MUSIC NOTES */
+
+function getNextHomeNoteCharacterX() {
+  const characterX =
+    nextHomeNoteCharacter === 0 ? 145 : 255;
+
+  nextHomeNoteCharacter = 1 - nextHomeNoteCharacter;
+
+  return characterX;
+}
+
+function spawnHomeMusicNote() {
+  homeMusicNotes.push({
+    x: getNextHomeNoteCharacterX() + random(-18, 18),
+    y: random(165, 195),
+    symbol: random(HOME_NOTE_SYMBOLS),
+    size: random(19, 29),
+    speed: random(0.8, 1.5),
+    drift: random(-0.35, 0.35),
+    alpha: 255
+  });
+}
+
+function drawHomeMusicNotes() {
+  if (millis() >= nextHomeNoteAt) {
+    spawnHomeMusicNote();
+
+    nextHomeNoteAt = millis() + 1200;
+  }
+
+  for (
+    let i = homeMusicNotes.length - 1;
+    i >= 0;
+    i--
+  ) {
+    const note = homeMusicNotes[i];
+
+    note.y -= note.speed;
+    note.x += note.drift;
+    note.alpha -= 0.7;
+
+    push();
+
+    textFont("Arial");
+    textStyle(BOLD);
+    textAlign(CENTER, CENTER);
+    textSize(note.size);
+
+    stroke(255, note.alpha);
+    strokeWeight(1.5);
+    fill(0, 0, 0, note.alpha);
+
+    text(
+      note.symbol,
+      note.x,
+      note.y
+    );
+
+    pop();
+
+    if (
+      note.y < -25 ||
+      note.alpha <= 0
+    ) {
+      homeMusicNotes.splice(i, 1);
+    }
+  }
+}
+
 /* HOME SCREEN */
 
 function drawStartScreen() {
@@ -864,6 +941,8 @@ function drawStartScreen() {
       BUGLogoImage.height * scale
     );
   }
+
+  drawHomeMusicNotes();
 
   drawCharacterImage(0, 145, 225, 130, 150);
   drawCharacterImage(1, 255, 225, 130, 150);
@@ -1055,17 +1134,17 @@ function drawDifficultyScreen() {
     {
       name: "EASY",
       key: "easy",
-      y: 60
+      y: 80
     },
     {
       name: "MEDIUM",
       key: "medium",
-      y: 120
+      y: 140
     },
     {
       name: "DIFFICULT",
       key: "hard",
-      y: 180
+      y: 200
     }
   ];
 

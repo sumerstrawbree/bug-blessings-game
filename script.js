@@ -550,8 +550,8 @@ function drawIntroLoadingScreen() {
       HomeFadeImage,
       width / 2,
       height / 2,
-      width,
-      height
+      HomeFadeImage.width,
+      HomeFadeImage.height
     );
   } else {
     background(COLORS.black);
@@ -852,23 +852,49 @@ function drawBackButton() {
 
 /* FLOATING HOME SCREEN MUSIC NOTES */
 
-function getNextHomeNoteCharacterX() {
-  const characterX =
-    nextHomeNoteCharacter === 0 ? 345 : 455;
+/*
+  Each character has its own note origin.
 
-  nextHomeNoteCharacter = 1 - nextHomeNoteCharacter;
+  PLAYER 1 is centered at x = 175.
+  PLAYER 2 is centered at x = 625.
 
-  return characterX;
+  Notes alternate between the two characters
+  and float upward from their positions.
+*/
+
+function getNextHomeNoteOrigin() {
+  let origin;
+
+  if (nextHomeNoteCharacter === 0) {
+    origin = {
+      x: 175,
+      y: 235
+    };
+
+    nextHomeNoteCharacter = 1;
+
+  } else {
+    origin = {
+      x: 625,
+      y: 235
+    };
+
+    nextHomeNoteCharacter = 0;
+  }
+
+  return origin;
 }
 
 function spawnHomeMusicNote() {
+  const origin = getNextHomeNoteOrigin();
+
   homeMusicNotes.push({
-    x: getNextHomeNoteCharacterX() + random(-18, 18),
-    y: random(190, 220),
+    x: origin.x + random(-35, 35),
+    y: origin.y + random(-12, 12),
     symbol: random(HOME_NOTE_SYMBOLS),
     size: random(19, 29),
     speed: random(0.8, 1.5),
-    drift: random(-0.35, 0.35),
+    drift: random(-0.5, 0.5),
     alpha: 255
   });
 }
@@ -877,7 +903,7 @@ function drawHomeMusicNotes() {
   if (millis() >= nextHomeNoteAt) {
     spawnHomeMusicNote();
 
-    nextHomeNoteAt = millis() + 1200;
+    nextHomeNoteAt = millis() + 850;
   }
 
   for (
@@ -944,7 +970,6 @@ function drawStartScreen() {
 
   drawHomeMusicNotes();
 
-  // Move characters into the left and right sides.
   drawCharacterImage(0, 175, 250, 270, 310);
   drawCharacterImage(1, 625, 250, 270, 310);
 
@@ -1181,16 +1206,7 @@ function drawDifficultyScreen() {
     text(
       choice.name,
       400,
-      choice.y + 19
-    );
-
-    textStyle(NORMAL);
-    textSize(11);
-
-    text(
-      choice.detail,
-      400,
-      choice.y + 38
+      choice.y + 27.5
     );
   });
 
@@ -1381,7 +1397,7 @@ function movePlayer() {
 
 function spawnNote() {
   const type = 0;
-  const size = 50;
+  const size = 55;
 
   fallingNotes.push({
     type,
@@ -1485,9 +1501,6 @@ function updateAndDrawBoulders() {
 /* MAIN GAMEPLAY */
 
 function playGame() {
-  // Draw the gameplay background first.
-  // All gameplay objects and HUD elements appear above it.
-
   if (
     GameplayBackgroundImage &&
     GameplayBackgroundImage.width > 0
@@ -1664,7 +1677,6 @@ function updateAndDrawNotes() {
         note.size
       );
     } else {
-      // Gold coin fallback if BUGCoin.png has not loaded.
       noStroke();
       fill("#D4AF37");
       circle(

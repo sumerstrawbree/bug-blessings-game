@@ -30,7 +30,7 @@ canvas {
   height: auto !important;
   max-width: 800px;
   border: 2px solid #111111;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #ffffff;
   touch-action: none;
 }

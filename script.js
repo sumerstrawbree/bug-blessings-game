@@ -35,6 +35,7 @@ let AngelImage;
 let BoulderImage;
 let MoneyBagImage;
 let GameplayBackgroundImage;
+let ChoirBGImage;
 
 let characterElements = [];
 let noteImages = [];
@@ -157,11 +158,10 @@ let gameOverReason = "";
 function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
   HomeFadeImage = loadImage("assets/HomeFade.png");
-
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
   MoneyBagImage = loadImage("assets/MoneyBag1.png");
-
+  ChoirBGImage = loadImage("assets/ChoirBG1.jpeg");
   GameplayBackgroundImage = loadImage("assets/BackgroundTest2.png");
 
   noteFiles.forEach((file) => {
@@ -930,6 +930,10 @@ function drawHomeMusicNotes() {
 
 function drawStartScreen() {
   background(COLORS.black);
+
+  if (ChoirBGImage && ChoirBGImage.width > 0) {
+    image(ChoirBGImage, width / 2, height / 2, width, height);
+  }
 
   if (BUGLogoImage && BUGLogoImage.width > 0) {
     const scale = Math.min(

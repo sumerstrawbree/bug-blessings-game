@@ -81,8 +81,8 @@ let gameState = "introLoading";
 let gameCanvas;
 
 let player = {
-  x: 200,
-  y: 325,
+  x: 400,
+  y: 378,
   width: 100,
   height: 120,
   speed: 5
@@ -163,7 +163,7 @@ function preload() {
 /* INITIALIZE GAME */
 
 function setup() {
-  gameCanvas = createCanvas(800, 800);
+  gameCanvas = createCanvas(800, 450);
 
   gameCanvas.elt.setAttribute("tabindex", "0");
 
@@ -576,7 +576,7 @@ function drawIntroLoadingBar(progress) {
   const barWidth = 240;
   const barHeight = 12;
   const barX = (width - barWidth) / 2;
-  const barY = 300;
+  const barY = 340;
 
   noStroke();
   fill(0, 0, 0, 110);
@@ -770,18 +770,18 @@ function drawIconButton(symbol, x, y, size) {
 function drawPauseIcon() {
   noStroke();
   fill(COLORS.black);
-  rect(352, 5, 40, 38, 10);
+  rect(752, 5, 40, 38, 10);
 
   fill(COLORS.white);
-  rect(364, 15, 5, 18, 2);
-  rect(375, 15, 5, 18, 2);
+  rect(764, 15, 5, 18, 2);
+  rect(775, 15, 5, 18, 2);
 }
 
 /* LIFE INDICATORS */
 
 function drawLifeIcons() {
   for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 298 + i * 38;
+    const x = 698 + i * 38;
     const y = 68;
 
     if (AngelImage && AngelImage.width > 0) {
@@ -820,13 +820,13 @@ function drawHeader(subtitle) {
   textStyle(BOLD);
   textSize(25);
 
-  text(GAME_TITLE, 200, 35);
+  text(GAME_TITLE, 400, 60);
 
   if (subtitle) {
     textStyle(NORMAL);
     textSize(12);
     fill(COLORS.gray);
-    text(subtitle, 200, 62);
+    text(subtitle, 400, 87);
   }
 }
 
@@ -835,16 +835,16 @@ function drawHeader(subtitle) {
 function drawBackButton() {
   noStroke();
   fill(COLORS.red);
-  rect(15, 355, 38, 30, 5);
+  rect(15, 405, 38, 30, 5);
 
   stroke(COLORS.white);
   strokeWeight(3);
   strokeCap(ROUND);
   strokeJoin(ROUND);
 
-  line(37, 370, 24, 370);
-  line(24, 370, 30, 364);
-  line(24, 370, 30, 376);
+  line(37, 420, 24, 420);
+  line(24, 420, 30, 414);
+  line(24, 420, 30, 426);
 
   strokeCap(SQUARE);
   strokeJoin(MITER);
@@ -854,7 +854,7 @@ function drawBackButton() {
 
 function getNextHomeNoteCharacterX() {
   const characterX =
-    nextHomeNoteCharacter === 0 ? 145 : 255;
+    nextHomeNoteCharacter === 0 ? 345 : 455;
 
   nextHomeNoteCharacter = 1 - nextHomeNoteCharacter;
 
@@ -864,7 +864,7 @@ function getNextHomeNoteCharacterX() {
 function spawnHomeMusicNote() {
   homeMusicNotes.push({
     x: getNextHomeNoteCharacterX() + random(-18, 18),
-    y: random(165, 195),
+    y: random(190, 220),
     symbol: random(HOME_NOTE_SYMBOLS),
     size: random(19, 29),
     speed: random(0.8, 1.5),
@@ -935,8 +935,8 @@ function drawStartScreen() {
 
     image(
       BUGLogoImage,
-      200,
-      90,
+      400,
+      115,
       BUGLogoImage.width * scale,
       BUGLogoImage.height * scale
     );
@@ -944,8 +944,8 @@ function drawStartScreen() {
 
   drawHomeMusicNotes();
 
-  drawCharacterImage(0, 145, 225, 130, 150);
-  drawCharacterImage(1, 255, 225, 130, 150);
+  drawCharacterImage(0, 345, 250, 130, 150);
+  drawCharacterImage(1, 455, 250, 130, 150);
 
   noStroke();
   fill(COLORS.white);
@@ -955,11 +955,11 @@ function drawStartScreen() {
 
   text(
     "BEST: " + highScore,
-    200,
-    310
+    400,
+    335
   );
 
-  drawButton("PLAY", 115, 330, 170, 38);
+  drawButton("PLAY", 315, 355, 170, 38);
 }
 
 /* ANIMATED CHARACTER GIFS */
@@ -1033,7 +1033,7 @@ function drawCharacterSelectScreen() {
     )
   );
 
-  const cardXs = [45, 215];
+  const cardXs = [245, 415];
 
   for (let i = 0; i < 2; i++) {
     stroke(
@@ -1052,12 +1052,12 @@ function drawCharacterSelectScreen() {
         : COLORS.white
     );
 
-    rect(cardXs[i], 95, 140, 165, 14);
+    rect(cardXs[i], 120, 140, 165, 14);
 
     drawCharacterImage(
       i,
       cardXs[i] + 70,
-      160,
+      185,
       125,
       120
     );
@@ -1070,7 +1070,7 @@ function drawCharacterSelectScreen() {
     text(
       characterNames[i],
       cardXs[i] + 70,
-      230
+      255
     );
 
     if (selectedCharacter === i) {
@@ -1080,7 +1080,7 @@ function drawCharacterSelectScreen() {
       text(
         "SELECTED",
         cardXs[i] + 70,
-        245
+        270
       );
     }
   }
@@ -1091,18 +1091,18 @@ function drawCharacterSelectScreen() {
   textStyle(BOLD);
   textSize(15);
 
-  text("CHOOSE PLAYER", 200, 290);
+  text("CHOOSE PLAYER", 400, 315);
 
   fill(COLORS.black);
   textSize(23);
 
   text(
     secondsLeft,
-    200,
-    313
+    400,
+    338
   );
 
-  drawButton("NEXT", 115, 330, 170, 38);
+  drawButton("NEXT", 315, 355, 170, 38);
 
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
     openDifficultySelect();
@@ -1134,17 +1134,17 @@ function drawDifficultyScreen() {
     {
       name: "EASY",
       key: "easy",
-      y: 80
+      y: 105
     },
     {
       name: "MEDIUM",
       key: "medium",
-      y: 140
+      y: 165
     },
     {
       name: "DIFFICULT",
       key: "hard",
-      y: 200
+      y: 225
     }
   ];
 
@@ -1165,7 +1165,7 @@ function drawDifficultyScreen() {
     );
 
     rect(
-      65,
+      265,
       choice.y,
       270,
       55,
@@ -1179,7 +1179,7 @@ function drawDifficultyScreen() {
 
     text(
       choice.name,
-      200,
+      400,
       choice.y + 19
     );
 
@@ -1188,7 +1188,7 @@ function drawDifficultyScreen() {
 
     text(
       choice.detail,
-      200,
+      400,
       choice.y + 38
     );
   });
@@ -1199,18 +1199,18 @@ function drawDifficultyScreen() {
   textStyle(BOLD);
   textSize(15);
 
-  text("CHOOSE DIFFICULTY", 200, 290);
+  text("CHOOSE DIFFICULTY", 400, 315);
 
   fill(COLORS.black);
   textSize(23);
 
   text(
     secondsLeft,
-    200,
-    313
+    400,
+    338
   );
 
-  drawButton("START", 115, 330, 170, 38);
+  drawButton("START", 315, 355, 170, 38);
 
   if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
     beginGame();
@@ -1224,7 +1224,7 @@ function drawLoadingScreen() {
   noStroke();
   textSize(15);
 
-  text("Loading...", 200, 185);
+  text("Loading...", 400, 210);
 
   const progress = constrain(
     (millis() - loadingStartedAt) / 1800,
@@ -1236,14 +1236,14 @@ function drawLoadingScreen() {
   stroke(COLORS.black);
   strokeWeight(2);
 
-  rect(75, 225, 250, 16, 8);
+  rect(275, 250, 250, 16, 8);
 
   noStroke();
   fill(COLORS.red);
 
   rect(
-    75,
-    225,
+    275,
+    250,
     250 * progress,
     16,
     8
@@ -1271,7 +1271,7 @@ function drawPreparationScreen() {
     textStyle(BOLD);
     textSize(27);
 
-    text("GET READY...", 200, 175);
+    text("GET READY...", 400, 200);
     return;
   }
 
@@ -1287,7 +1287,7 @@ function drawPreparationScreen() {
     textStyle(BOLD);
     textSize(38);
 
-    text(countdown, 200, 175);
+    text(countdown, 400, 200);
     return;
   }
 
@@ -1300,7 +1300,7 @@ function drawPreparationScreen() {
     textStyle(BOLD);
     textSize(38);
 
-    text("GO!", 200, 175);
+    text("GO!", 400, 200);
     return;
   }
 
@@ -1464,8 +1464,8 @@ function updateAndDrawBoulders() {
 
       floatingMessages.push({
         text: "BOULDER HIT!",
-        x: constrain(boulder.x, 50, 350),
-        y: 345,
+        x: constrain(boulder.x, 50, 750),
+        y: 395,
         until: millis() + 850
       });
 
@@ -1604,7 +1604,7 @@ function drawGameplayHUD(showPause) {
     floor(secs / 60) +
       ":" +
       String(secs % 60).padStart(2, "0"),
-    200,
+    400,
     24
   );
 
@@ -1790,18 +1790,18 @@ function drawPauseScreen() {
   fill(0, 0, 0, 150);
   rect(0, 0, width, height);
 
-  drawPanel(55, 115, 290, 190);
+  drawPanel(255, 140, 290, 190);
 
   fill(COLORS.black);
   noStroke();
   textStyle(BOLD);
   textSize(27);
 
-  text("PAUSED", 200, 155);
+  text("PAUSED", 400, 180);
 
-  drawIconButton("X", 88, 215, 52);
-  drawIconButton("RESTART", 174, 215, 52);
-  drawIconButton("PLAY", 260, 215, 52);
+  drawIconButton("X", 288, 240, 52);
+  drawIconButton("RESTART", 374, 240, 52);
+  drawIconButton("PLAY", 460, 240, 52);
 }
 
 /* GAME OVER SCREEN */
@@ -1809,7 +1809,7 @@ function drawPauseScreen() {
 function drawGameOverScreen() {
   drawHeader("ROUND COMPLETE");
 
-  drawPanel(35, 105, 330, 250);
+  drawPanel(235, 130, 330, 250);
 
   fill(COLORS.black);
   noStroke();
@@ -1820,60 +1820,60 @@ function drawGameOverScreen() {
     gameOverReason === "time"
       ? "WELL DONE!"
       : "GAME OVER",
-    200,
-    140
+    400,
+    165
   );
 
   textSize(15);
 
   text(
     "BLESSINGS",
-    200,
-    169
+    400,
+    194
   );
 
   text(
     "RECEIVED:",
-    200,
-    188
+    400,
+    213
   );
 
   textSize(19);
 
   text(
     score,
-    200,
-    211
+    400,
+    236
   );
 
   textSize(14);
 
   text(
     "BEST:",
-    200,
-    239
+    400,
+    264
   );
 
   textSize(19);
 
   text(
     highScore,
-    200,
-    259
+    400,
+    284
   );
 
   drawButton(
     "RESTART",
-    105,
-    275,
+    305,
+    300,
     190,
     34
   );
 
   drawButton(
     "CHANGE PLAYER",
-    85,
-    315,
+    285,
+    340,
     230,
     32,
     false
@@ -1974,8 +1974,8 @@ function handlePointerPress(x, y) {
     ].includes(gameState) &&
     x >= 15 &&
     x <= 53 &&
-    y >= 355 &&
-    y <= 385
+    y >= 405 &&
+    y <= 435
   ) {
     if (gameState === "characterSelect") {
       gameState = "start";
@@ -1990,8 +1990,8 @@ function handlePointerPress(x, y) {
 
   if (
     gameState === "start" &&
-    x >= 115 && x <= 285 &&
-    y >= 330 && y <= 368
+    x >= 315 && x <= 485 &&
+    y >= 355 && y <= 393
   ) {
     openCharacterSelect();
     return;
@@ -2000,19 +2000,19 @@ function handlePointerPress(x, y) {
   /* CHARACTER SELECTION */
 
   else if (gameState === "characterSelect") {
-    if (y > 95 && y < 260) {
-      if (x > 45 && x < 185) {
+    if (y > 120 && y < 285) {
+      if (x > 245 && x < 385) {
         selectedCharacter = 0;
       }
 
-      if (x > 215 && x < 355) {
+      if (x > 415 && x < 555) {
         selectedCharacter = 1;
       }
     }
 
     if (
-      x > 115 && x < 285 &&
-      y > 330 && y < 370
+      x > 315 && x < 485 &&
+      y > 355 && y < 395
     ) {
       openDifficultySelect();
     }
@@ -2021,21 +2021,21 @@ function handlePointerPress(x, y) {
   /* DIFFICULTY SELECTION */
 
   else if (gameState === "difficultySelect") {
-    if (x >= 65 && x <= 335) {
-      if (y >= 90 && y <= 145) {
+    if (x >= 265 && x <= 535) {
+      if (y >= 115 && y <= 170) {
         selectedDifficulty = "easy";
 
-      } else if (y >= 150 && y <= 205) {
+      } else if (y >= 175 && y <= 230) {
         selectedDifficulty = "medium";
 
-      } else if (y >= 210 && y <= 265) {
+      } else if (y >= 235 && y <= 290) {
         selectedDifficulty = "hard";
       }
     }
 
     if (
-      x > 115 && x < 285 &&
-      y > 330 && y < 370
+      x > 315 && x < 485 &&
+      y > 355 && y < 395
     ) {
       beginGame();
     }
@@ -2048,7 +2048,7 @@ function handlePointerPress(x, y) {
       gameState === "playing" ||
       gameState === "preparation"
     ) &&
-    x >= 352 && x <= 392 &&
+    x >= 752 && x <= 792 &&
     y >= 5 && y <= 43
   ) {
     pauseGame();
@@ -2058,20 +2058,20 @@ function handlePointerPress(x, y) {
 
   else if (gameState === "paused") {
     if (
-      x >= 88 && x <= 140 &&
-      y >= 215 && y <= 267
+      x >= 288 && x <= 340 &&
+      y >= 240 && y <= 292
     ) {
       exitToHome();
 
     } else if (
-      x >= 174 && x <= 226 &&
-      y >= 215 && y <= 267
+      x >= 374 && x <= 426 &&
+      y >= 240 && y <= 292
     ) {
       restartGame();
 
     } else if (
-      x >= 260 && x <= 312 &&
-      y >= 215 && y <= 267
+      x >= 460 && x <= 512 &&
+      y >= 240 && y <= 292
     ) {
       resumeGame();
     }
@@ -2081,14 +2081,14 @@ function handlePointerPress(x, y) {
 
   else if (gameState === "gameover") {
     if (
-      x > 105 && x < 295 &&
-      y > 270 && y < 309
+      x > 305 && x < 495 &&
+      y > 295 && y < 334
     ) {
       restartGame();
 
     } else if (
-      x > 85 && x < 315 &&
-      y > 310 && y < 347
+      x > 285 && x < 515 &&
+      y > 335 && y < 372
     ) {
       openCharacterSelect();
     }

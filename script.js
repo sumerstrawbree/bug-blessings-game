@@ -936,7 +936,7 @@ function drawStartScreen() {
     image(
       BUGLogoImage,
       400,
-      115,
+      145,
       BUGLogoImage.width * scale,
       BUGLogoImage.height * scale
     );
@@ -944,8 +944,9 @@ function drawStartScreen() {
 
   drawHomeMusicNotes();
 
-  drawCharacterImage(0, 345, 250, 130, 150);
-  drawCharacterImage(1, 455, 250, 130, 150);
+  // Move characters into the left and right sides.
+  drawCharacterImage(0, 175, 250, 270, 310);
+  drawCharacterImage(1, 625, 250, 270, 310);
 
   noStroke();
   fill(COLORS.white);

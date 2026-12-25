@@ -171,7 +171,7 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder1.png");
   MoneyBagImage = loadImage("assets/MoneyBag1.png");
-  ChoirBGImage = loadImage("assets/ChoirBG1.PNG");
+  ChoirBGImage = loadImage("assets/Choir2.PNG");
   GameplayBackgroundImage = loadImage("assets/GodBG1.png");
 
   noteFiles.forEach((file) => {

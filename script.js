@@ -1624,7 +1624,7 @@ function drawGameplayHUD(showPause) {
 
   textSize(34);
 
-  text(score, 115, 67);
+  text(score, 122, 67);
 
   drawLifeIcons();
 

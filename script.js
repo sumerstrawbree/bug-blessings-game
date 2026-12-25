@@ -102,6 +102,15 @@ let fallingBoulders = [];
 let moneyBag = null;
 let moneyBagSpawned = false;
 
+/* DISCOUNT CODE REWARD */
+
+const DISCOUNT_CODE = "BUG10";
+const DISCOUNT_SCORE = 130;
+
+let discountEarned = false;
+let discountX = 200;
+let discountY = -20;
+
 let spawnInterval = 1050;
 let noteSpeed = 2.5;
 let boulderSpawnInterval = 4500;
@@ -159,10 +168,10 @@ function preload() {
   BUGLogoImage = loadImage("assets/BUGLogo.png");
   HomeFadeImage = loadImage("assets/HomeFade.png");
   AngelImage = loadImage("assets/Angel.png");
-  BoulderImage = loadImage("assets/Boulder.png");
+  BoulderImage = loadImage("assets/Boulder1.png");
   MoneyBagImage = loadImage("assets/MoneyBag1.png");
   ChoirBGImage = loadImage("assets/ChoirBG1.PNG");
-  GameplayBackgroundImage = loadImage("assets/BackgroundTest2.png");
+  GameplayBackgroundImage = loadImage("assets/GodBG.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -952,20 +961,20 @@ function drawStartScreen() {
 
   drawHomeMusicNotes();
 
-  drawCharacterImage(0, 83, 323, 135, 155);   // organ, left side
-  drawCharacterImage(1, 335, 310, 135, 155);  // tambourine, right side
+  drawCharacterImage(0, 74, 313, 145, 165);   // organ, left side
+  drawCharacterImage(1, 330, 300, 145, 165);  // tambourine, right side
 
   noStroke();
-  fill(255, 255, 255, 30);
-  rect(150, 298, 100, 22, 11);
+  fill(0, 0, 0, 180);
+  rect(160, 298, 80, 22, 11);
 
   fill(COLORS.white);
   textFont("Arial");
   textStyle(BOLD);
   textSize(12);
-  text("BEST  " + highScore, 200, 309);
+  text("BEST: " + highScore, 200, 309);
 
-  drawButton("PLAY", 115, 330, 170, 38);
+  drawButton("PLAY", 135, 330, 130, 38);
 }
 
 /* ANIMATED CHARACTER GIFS */
@@ -1327,7 +1336,7 @@ function movePlayer() {
 
 function spawnNote() {
   const type = 0;
-  const size = 50;
+  const size = 45;
 
   fallingNotes.push({
     type,
@@ -1342,9 +1351,9 @@ function spawnNote() {
 
 function spawnBoulder() {
   fallingBoulders.push({
-    x: random(30, width - 30),
-    y: -45,
-    size: 38,
+    x: random(40, width - 40),
+    y: -75,
+    size: 75,
     speed: noteSpeed * random(0.9, 1.2)
   });
 }
@@ -1454,6 +1463,49 @@ function updateAndDrawMoneyBag() {
   }
 }
 
+/* DISCOUNT CODE BADGE */
+
+function drawCouponBadge(x, y) {
+  push();
+
+  stroke("#8C6B12");
+  strokeWeight(3);
+  fill("#FFD700");
+  rect(x - 46, y - 18, 92, 36, 8);
+
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(9);
+  text("★ 10% CODE ★", x, y - 8);
+  textSize(16);
+  text(DISCOUNT_CODE, x, y + 7);
+
+  pop();
+}
+
+function updateAndDrawDiscount() {
+  if (!discountEarned && score >= DISCOUNT_SCORE) {
+    discountEarned = true;
+    discountX = 200;
+    discountY = -20;
+    playMilestoneEffect();
+  }
+
+  if (!discountEarned) {
+    return;
+  }
+
+  discountY = min(discountY + 3, 375);
+
+  if (discountY > 250) {
+    discountX = lerp(discountX, 346, 0.12);
+  }
+
+  drawCouponBadge(discountX, discountY);
+}
+
 /* MAIN GAMEPLAY */
 
 function playGame() {
@@ -1505,6 +1557,7 @@ function playGame() {
 
   drawPlayer();
   drawFloatingMessages();
+  updateAndDrawDiscount();
 
   drawGameplayHUD(true);
 }
@@ -1607,11 +1660,11 @@ function updateAndDrawNotes() {
     if (isNoteCaught(note)) {
       playCoinSound();
 
-      score += 1;
+      score += 2;
       comboStreak += 1;
 
       floatingMessages.push({
-        text: "+1",
+        text: "+2",
         x: note.x,
         y: note.y,
         until: millis() + 650
@@ -1741,17 +1794,24 @@ function drawGameOverScreen() {
   text("BLESSINGS", 200, 169);
   text("RECEIVED:", 200, 188);
 
+  fill(COLORS.red);
   textSize(19);
   text(score, 200, 211);
 
+  fill(COLORS.black);
   textSize(14);
   text("BEST:", 200, 239);
 
+  fill(COLORS.red);
   textSize(19);
   text(highScore, 200, 259);
 
   drawButton("RESTART", 105, 275, 190, 34);
   drawButton("CHANGE PLAYER", 85, 315, 230, 32, false);
+
+  if (score >= DISCOUNT_SCORE) {
+    drawCouponBadge(200, 378);
+  }
 }
 
 /* END GAME */
@@ -1776,6 +1836,7 @@ function endGame(reason) {
 function beginGame() {
   score = 0;
   lives = STARTING_LIVES;
+  discountEarned = false;
 
   fallingNotes = [];
   fallingBoulders = [];

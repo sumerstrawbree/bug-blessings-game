@@ -46,7 +46,7 @@ beginGame = function () {
   shieldEndsAt = null;
 
   // Drop somewhere in the middle part of the round.
-  holyGhostDropTime = remainingTime * random(0.35, 0.65);
+  holyGhostDropTime = remainingTime * random(0.25, 0.45);
 };
 
 /* DROP AND CATCH (runs only during gameplay) */

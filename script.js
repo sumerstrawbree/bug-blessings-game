@@ -161,7 +161,7 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder.png");
   MoneyBagImage = loadImage("assets/MoneyBag1.png");
-  ChoirBGImage = loadImage("assets/ChoirBG1.jpeg");
+  ChoirBGImage = loadImage("assets/ChoirBG1.PNG");
   GameplayBackgroundImage = loadImage("assets/BackgroundTest2.png");
 
   noteFiles.forEach((file) => {
@@ -872,7 +872,7 @@ function drawBackButton() {
 
 function getNextHomeNoteCharacterX() {
   const characterX =
-    nextHomeNoteCharacter === 0 ? 145 : 255;
+    nextHomeNoteCharacter === 0 ? 70 : 340;
 
   nextHomeNoteCharacter = 1 - nextHomeNoteCharacter;
 
@@ -882,7 +882,7 @@ function getNextHomeNoteCharacterX() {
 function spawnHomeMusicNote() {
   homeMusicNotes.push({
     x: getNextHomeNoteCharacterX() + random(-18, 18),
-    y: random(165, 195),
+    y: random(250, 270),
     symbol: random(HOME_NOTE_SYMBOLS),
     size: random(19, 29),
     speed: random(0.8, 1.5),
@@ -952,8 +952,8 @@ function drawStartScreen() {
 
   drawHomeMusicNotes();
 
-  drawCharacterImage(0, 135, 222, 135, 155);
-  drawCharacterImage(1, 265, 222, 135, 155);
+  drawCharacterImage(0, 83, 323, 135, 155);   // organ, left side
+  drawCharacterImage(1, 335, 310, 135, 155);  // tambourine, right side
 
   noStroke();
   fill(255, 255, 255, 30);

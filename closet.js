@@ -1,25 +1,20 @@
 /* CLOSET AND OUTFIT SHOP */
 
-const OUTFIT_PRICES = [0, 150, 300, 500, 750, 1000];
+const OUTFIT_NAMES = ["SIGNATURE FIT", "TRU SAINT SET", "GOD'S GOAT SET"];
+const OUTFIT_PRICES = [0, 1000, 3000];
 const CLOSET_SAVE_KEY = "blessUpGodCloset";
 
-// First file = default outfit. Replace the other five with new outfits later.
+// Order matches OUTFIT_NAMES. First row is Player 1, second is Player 2.
 const OUTFIT_FILES = [
   [
     "assets/Organ.gif",
-    "assets/Organ.gif",
-    "assets/Organ.gif",
-    "assets/Organ.gif",
-    "assets/Organ.gif",
-    "assets/Organ.gif"
+    "assets/TSOrgan.gif",
+    "assets/GoatOrgan.gif"
   ],
   [
     "assets/Tambourine.gif",
-    "assets/Tambourine.gif",
-    "assets/Tambourine.gif",
-    "assets/Tambourine.gif",
-    "assets/Tambourine.gif",
-    "assets/Tambourine.gif"
+    "assets/TSTambourine.gif",
+    "assets/GoatTambourine.gif"
   ]
 ];
 
@@ -28,6 +23,7 @@ let ownedOutfits = [[0], [0]];
 let equippedOutfits = [0, 0];
 let closetCharacter = 0;
 let closetOutfit = 0;
+let lockedLabel = null;
 
 /* SAVE AND LOAD */
 
@@ -37,7 +33,11 @@ try {
   if (saved) {
     walletCoins = saved.coins;
     ownedOutfits = saved.owned;
-    equippedOutfits = saved.equipped;
+
+    // Use the default if a saved outfit no longer exists.
+    equippedOutfits = saved.equipped.map(
+      (outfit) => (outfit < OUTFIT_NAMES.length ? outfit : 0)
+    );
   }
 } catch (error) {
   // Saving is optional.
@@ -67,6 +67,53 @@ function showOutfit(character, outfit) {
   }
 }
 
+/* LOCKED LABEL (sits above the character GIF) */
+
+function updateLockedLabel() {
+  if (!lockedLabel) {
+    lockedLabel = document.createElement("div");
+    lockedLabel.textContent = "LOCKED";
+
+    Object.assign(lockedLabel.style, {
+      position: "absolute",
+      zIndex: "11",
+      pointerEvents: "none",
+      transform: "translate(-50%, -50%)",
+      background: "rgba(0, 0, 0, 0.35)",
+      color: "#ffffff",
+      fontFamily: "Arial",
+      fontWeight: "bold",
+      textAlign: "center"
+    });
+
+    document.body.appendChild(lockedLabel);
+  }
+
+  const locked =
+    gameState === "closet" &&
+    !ownedOutfits[closetCharacter].includes(closetOutfit);
+
+  lockedLabel.style.display = locked ? "block" : "none";
+
+  if (!locked) {
+    return;
+  }
+
+  const canvasRect = gameCanvas.elt.getBoundingClientRect();
+  const scaleX = canvasRect.width / width;
+  const scaleY = canvasRect.height / height;
+
+  // Center of the outfit square.
+  lockedLabel.style.left =
+    canvasRect.left + window.scrollX + 200 * scaleX + "px";
+  lockedLabel.style.top =
+    canvasRect.top + window.scrollY + 202 * scaleY + "px";
+
+  lockedLabel.style.width = 196 * scaleX + "px";
+  lockedLabel.style.padding = 8 * scaleY + "px 0";
+  lockedLabel.style.fontSize = 28 * scaleX + "px";
+}
+
 /* CLOSET SCREEN */
 
 function drawHangerIcon() {
@@ -88,8 +135,19 @@ function drawCloset() {
   textStyle(BOLD);
   textSize(22);
   text("CLOSET", 200, 28);
-  textSize(14);
-  text("MY COINS: " + walletCoins, 200, 52);
+
+  /* COIN COUNT IN THE TOP LEFT */
+  const coin = noteImages[0];
+
+  if (coin && coin.width > 0) {
+    image(coin, 28, 28, 36, 36);
+  }
+
+  push();
+  textAlign(LEFT, CENTER);
+  textSize(18);
+  text(walletCoins, 50, 29);
+  pop();
 
   drawButton("PLAYER 1", 60, 70, 130, 30, closetCharacter === 0);
   drawButton("PLAYER 2", 210, 70, 130, 30, closetCharacter === 1);
@@ -106,26 +164,20 @@ function drawCloset() {
   const price = OUTFIT_PRICES[closetOutfit];
 
   showOutfit(closetCharacter, closetOutfit);
-  characterElements[closetCharacter].style.filter =
-    owned ? "none" : "brightness(0.3)";
   drawCharacterImage(closetCharacter, 200, 190, 155, 155);
 
   noStroke();
   fill(COLORS.black);
   textSize(12);
-  text(
-    (closetOutfit === 0 ? "SIGNATURE FIT" : "OUTFIT " + closetOutfit) +
-      (owned ? "" : "  (LOCKED)"),
-    200,
-    278
-  );
+  text(OUTFIT_NAMES[closetOutfit], 200, 278);
 
-  let label = "WEAR";
+  let label = "EQUIP";
 
   if (equippedOutfits[closetCharacter] === closetOutfit) {
     label = "EQUIPPED";
   } else if (!owned) {
-    label = (walletCoins >= price ? "BUY: " : "") + price + " COINS";  }
+    label = (walletCoins >= price ? "BUY: " : "") + price + " COINS";
+  }
 
   drawButton(label, 115, 305, 170, 38);
   drawBackButton();
@@ -133,7 +185,6 @@ function drawCloset() {
 
 function leaveCloset() {
   characterElements.forEach((img, index) => {
-    img.style.filter = "none";
     showOutfit(index, equippedOutfits[index]);
   });
 
@@ -141,16 +192,17 @@ function leaveCloset() {
 }
 
 function pressCloset(x, y) {
+  const total = OUTFIT_NAMES.length;
+
   if (x >= 15 && x <= 53 && y >= 355 && y <= 385) {
     leaveCloset();
   } else if (y >= 70 && y <= 100 && x >= 60 && x <= 340) {
-    characterElements[closetCharacter].style.filter = "none";
     closetCharacter = x < 200 ? 0 : 1;
     closetOutfit = equippedOutfits[closetCharacter];
   } else if (y >= 180 && y <= 220 && x >= 45 && x <= 85) {
-    closetOutfit = (closetOutfit + 5) % 6;
+    closetOutfit = (closetOutfit + total - 1) % total;
   } else if (y >= 180 && y <= 220 && x >= 315 && x <= 355) {
-    closetOutfit = (closetOutfit + 1) % 6;
+    closetOutfit = (closetOutfit + 1) % total;
   } else if (x >= 115 && x <= 285 && y >= 305 && y <= 343) {
     const owned = ownedOutfits[closetCharacter];
     const price = OUTFIT_PRICES[closetOutfit];
@@ -184,6 +236,8 @@ draw = function () {
   if (gameState === "closet") {
     drawCloset();
   }
+
+  updateLockedLabel();
 };
 
 const originalDrawCharacterSelectScreen = drawCharacterSelectScreen;

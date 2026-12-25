@@ -161,6 +161,7 @@ let touchTargetX = null;
 
 let lastPointerActionTime = 0;
 let gameOverReason = "";
+let gameOverStartedAt = 0;
 
 /* PRELOAD */
 
@@ -171,7 +172,7 @@ function preload() {
   BoulderImage = loadImage("assets/Boulder1.png");
   MoneyBagImage = loadImage("assets/MoneyBag1.png");
   ChoirBGImage = loadImage("assets/ChoirBG1.PNG");
-  GameplayBackgroundImage = loadImage("assets/GodBG.png");
+  GameplayBackgroundImage = loadImage("assets/GodBG1.png");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -1779,15 +1780,41 @@ function drawPauseScreen() {
 /* GAME OVER SCREEN */
 
 function drawGameOverScreen() {
-  drawHeader("ROUND COMPLETE");
+  drawGameplayBackground();
+
+  /* TITLE: white with black outline so it shows on the background */
+  textFont("Arial");
+  textStyle(BOLD);
+  stroke(COLORS.black);
+  strokeWeight(4);
+  fill(COLORS.white);
+  textSize(25);
+  text(GAME_TITLE, 200, 35);
+  textSize(13);
+  text("ROUND COMPLETE", 200, 62);
 
   drawPanel(35, 105, 330, 250);
 
-  fill(COLORS.black);
-  noStroke();
-  textStyle(BOLD);
-  textSize(26);
+  /* COUNTING SCORE */
+  const coinCount = min(score, 15);
+  const elapsed = millis() - gameOverStartedAt;
+  const flightTime = 700;
+  const coinDelay = 100;
 
+  let arrived = 0;
+
+  for (let i = 0; i < coinCount; i++) {
+    if (elapsed >= i * coinDelay + flightTime) {
+      arrived++;
+    }
+  }
+
+  const shownScore =
+    coinCount > 0 ? floor(score * arrived / coinCount) : 0;
+
+  noStroke();
+  fill(COLORS.black);
+  textSize(26);
   text(gameOverReason === "time" ? "WELL DONE!" : "GAME OVER", 200, 140);
 
   textSize(15);
@@ -1795,22 +1822,43 @@ function drawGameOverScreen() {
   text("RECEIVED:", 200, 188);
 
   fill(COLORS.red);
-  textSize(19);
-  text(score, 200, 211);
+  textSize(22);
+  text(shownScore, 200, 213);
 
   fill(COLORS.black);
-  textSize(14);
-  text("BEST:", 200, 239);
+  textSize(11);
+  text("BEST:", 200, 241);
 
   fill(COLORS.red);
-  textSize(19);
-  text(highScore, 200, 259);
+  textSize(14);
+  text(highScore, 200, 257);
 
   drawButton("RESTART", 105, 275, 190, 34);
   drawButton("CHANGE PLAYER", 85, 315, 230, 32, false);
 
   if (score >= DISCOUNT_SCORE) {
     drawCouponBadge(200, 378);
+  }
+
+  /* COIN ICON AND SWOOPING COINS (drawn last, so they stay on top) */
+  const coin = noteImages[0];
+
+  if (coin && coin.width > 0) {
+    image(coin, 40, 40, 50, 50);
+
+    for (let i = 0; i < coinCount; i++) {
+      const t = (elapsed - i * coinDelay) / flightTime;
+
+      if (t > 0 && t < 1) {
+        image(
+          coin,
+          bezierPoint(40, 45, 100, 200, t),
+          bezierPoint(40, 160, 215, 213, t),
+          28,
+          28
+        );
+      }
+    }
   }
 }
 
@@ -1823,6 +1871,8 @@ function endGame(reason) {
 
   gameOverReason = reason;
   gameState = "gameover";
+
+    gameOverStartedAt = millis();
 
   movingLeft = false;
   movingRight = false;

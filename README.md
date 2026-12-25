@@ -1,6 +1,6 @@
 # Bless Up God Game
 
-## about
+## About
 
 Created using JavaScript and p5.js for the Christian apparel brand, Bless Up God. (www.blessupgod.com)
 

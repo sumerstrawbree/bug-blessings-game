@@ -1224,6 +1224,7 @@ function drawLoadingScreen() {
 
 function drawPreparationScreen() {
   drawGameplayBackground();
+  
   drawGameplayHUD(true);
   drawPlayer();
 
@@ -1781,19 +1782,14 @@ function drawPauseScreen() {
 
 function drawGameOverScreen() {
   drawGameplayBackground();
+  noStroke();
+  fill(0, 0, 0, 100);
+  rect(0, 0, width, height);
 
-  /* TITLE: white with black outline so it shows on the background */
+  drawPanel(35, 75, 330, 250);
+
   textFont("Arial");
   textStyle(BOLD);
-  stroke(COLORS.black);
-  strokeWeight(4);
-  fill(COLORS.white);
-  textSize(25);
-  text(GAME_TITLE, 200, 35);
-  textSize(13);
-  text("ROUND COMPLETE", 200, 62);
-
-  drawPanel(35, 105, 330, 250);
 
   /* COUNTING SCORE */
   const coinCount = min(score, 15);
@@ -1815,36 +1811,36 @@ function drawGameOverScreen() {
   noStroke();
   fill(COLORS.black);
   textSize(26);
-  text(gameOverReason === "time" ? "WELL DONE!" : "GAME OVER", 200, 140);
+  text(gameOverReason === "time" ? "WELL DONE!" : "GAME OVER", 200, 110);
 
   textSize(15);
-  text("BLESSINGS", 200, 169);
-  text("RECEIVED:", 200, 188);
+  text("BLESSINGS", 200, 139);
+  text("RECEIVED:", 200, 158);
 
   fill(COLORS.red);
   textSize(22);
-  text(shownScore, 200, 213);
+  text(shownScore, 200, 183);
 
   fill(COLORS.black);
   textSize(11);
-  text("BEST:", 200, 241);
+  text("BEST:", 200, 211);
 
   fill(COLORS.red);
   textSize(14);
-  text(highScore, 200, 257);
+  text(highScore, 200, 227);
 
-  drawButton("RESTART", 105, 275, 190, 34);
-  drawButton("CHANGE PLAYER", 85, 315, 230, 32, false);
+  drawButton("RESTART", 105, 245, 190, 34);
+  drawButton("CHANGE PLAYER", 85, 285, 230, 32, false);
 
   if (score >= DISCOUNT_SCORE) {
-    drawCouponBadge(200, 378);
+    drawCouponBadge(200, 360);
   }
 
   /* COIN ICON AND SWOOPING COINS (drawn last, so they stay on top) */
   const coin = noteImages[0];
 
   if (coin && coin.width > 0) {
-    image(coin, 40, 40, 50, 50);
+    image(coin, 70, 110, 50, 50);
 
     for (let i = 0; i < coinCount; i++) {
       const t = (elapsed - i * coinDelay) / flightTime;
@@ -1852,8 +1848,8 @@ function drawGameOverScreen() {
       if (t > 0 && t < 1) {
         image(
           coin,
-          bezierPoint(40, 45, 100, 200, t),
-          bezierPoint(40, 160, 215, 213, t),
+          bezierPoint(70, 70, 110, 200, t),
+          bezierPoint(110, 185, 200, 183, t),
           28,
           28
         );
@@ -2040,10 +2036,10 @@ function handlePointerPress(x, y) {
   /* GAME OVER SCREEN */
 
   else if (gameState === "gameover") {
-    if (x > 105 && x < 295 && y > 270 && y < 309) {
+    if (x > 105 && x < 295 && y > 240 && y < 281) {
       restartGame();
 
-    } else if (x > 85 && x < 315 && y > 310 && y < 347) {
+    } else if (x > 85 && x < 315 && y > 283 && y < 319) {
       openCharacterSelect();
     }
   }

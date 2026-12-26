@@ -1662,11 +1662,11 @@ function updateAndDrawNotes() {
     if (isNoteCaught(note)) {
       playCoinSound();
 
-      score += 2;
+      score += 1;
       comboStreak += 1;
 
       floatingMessages.push({
-        text: "+2",
+        text: "+1",
         x: note.x,
         y: note.y,
         until: millis() + 650

@@ -1392,26 +1392,26 @@ function drawPreparationScreen() {
 function setDifficulty() {
   if (selectedDifficulty === "easy") {
     remainingTime = 90;
-    totalCoinsToSpawn = 100;
+    totalCoinsToSpawn = 130;
     noteSpeed = 2.4;
     spawnInterval = (90 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 4500;
+    boulderSpawnInterval = 5000;
     player.speed = 5;
 
   } else if (selectedDifficulty === "medium") {
     remainingTime = 60;
-    totalCoinsToSpawn = 150;
+    totalCoinsToSpawn = 160;
     noteSpeed = 3.4;
     spawnInterval = (60 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 3500;
+    boulderSpawnInterval = 4500;
     player.speed = 5.5;
 
   } else {
     remainingTime = 45;
-    totalCoinsToSpawn = 200;
+    totalCoinsToSpawn = 190;
     noteSpeed = 4.4;
     spawnInterval = (45 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 2500;
+    boulderSpawnInterval = 3000;
     player.speed = 6;
   }
 

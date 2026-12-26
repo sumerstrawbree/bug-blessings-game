@@ -1282,26 +1282,26 @@ function drawPreparationScreen() {
 function setDifficulty() {
   if (selectedDifficulty === "easy") {
     remainingTime = 90;
-    totalCoinsToSpawn = 50;
+    totalCoinsToSpawn = 100;
     noteSpeed = 2.4;
     spawnInterval = (90 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 3500;
+    boulderSpawnInterval = 4500;
     player.speed = 5;
 
   } else if (selectedDifficulty === "medium") {
     remainingTime = 60;
-    totalCoinsToSpawn = 70;
-    noteSpeed = 3.3;
+    totalCoinsToSpawn = 150;
+    noteSpeed = 3.4;
     spawnInterval = (60 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 2600;
+    boulderSpawnInterval = 3500;
     player.speed = 5.5;
 
   } else {
     remainingTime = 45;
-    totalCoinsToSpawn = 90;
-    noteSpeed = 4.2;
+    totalCoinsToSpawn = 200;
+    noteSpeed = 4.4;
     spawnInterval = (45 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 1900;
+    boulderSpawnInterval = 2500;
     player.speed = 6;
   }
 
@@ -1418,6 +1418,35 @@ function drawBoulder(boulder) {
   }
 }
 
+/* UPDATE AND DRAW BOULDERS */
+
+function updateAndDrawBoulders() {
+  for (let i = fallingBoulders.length - 1; i >= 0; i--) {
+    const boulder = fallingBoulders[i];
+
+    boulder.y += boulder.speed;
+
+    drawBoulder(boulder);
+
+    if (isBoulderCaught(boulder)) {
+      playRockSound();
+
+      lives--;
+
+      fallingBoulders.splice(i, 1);
+
+      if (lives <= 0) {
+        lives = 0;
+        endGame("lives");
+        return;
+      }
+
+    } else if (boulder.y - boulder.size / 2 > height) {
+      fallingBoulders.splice(i, 1);
+    }
+  }
+}
+
 /* BOULDER COLLISION */
 
 function isBoulderCaught(boulder) {
@@ -1432,55 +1461,6 @@ function isBoulderCaught(boulder) {
     boulder.y + boulder.size / 2 > playerTop &&
     boulder.y - boulder.size / 2 < playerBottom
   );
-}
-
-/* UPDATE BOULDERS */
-
-function updateAndDrawMoneyBag() {
-  if (!moneyBagSpawned && remainingTime <= 10) {
-    moneyBagSpawned = true;
-
-    moneyBag = {
-      x: random(35, width - 35),
-      y: -60,
-      size: 60,
-      speed: noteSpeed
-    };
-  }
-
-  if (!moneyBag) {
-    return;
-  }
-
-  moneyBag.y += moneyBag.speed;
-
-  if (MoneyBagImage && MoneyBagImage.width > 0) {
-    image(
-      MoneyBagImage,
-      moneyBag.x,
-      moneyBag.y,
-      moneyBag.size,
-      moneyBag.size
-    );
-  }
-
-  if (isNoteCaught(moneyBag)) {
-    playCoinSound();
-    score += 5;
-
-    floatingMessages.push({
-      text: checkMilestoneMessage() || "MONEY BAG +5",
-      x: constrain(moneyBag.x, 70, 330),
-      y: moneyBag.y - 24,
-      until: millis() + 1200
-    });
-
-    updateHighScore();
-    moneyBag = null;
-
-  } else if (moneyBag.y - moneyBag.size / 2 > height) {
-    moneyBag = null;
-  }
 }
 
 /* MONEY BAG SPECIAL REWARD */
@@ -1509,10 +1489,10 @@ function updateAndDrawMoneyBag() {
 
   if (isNoteCaught(moneyBag)) {
     playCoinSound();
-    score += 20;
+    score += 5;
 
     floatingMessages.push({
-      text: checkMilestoneMessage() || "MONEY BAG +20",
+      text: checkMilestoneMessage() || "MONEY BAG +5",
       x: constrain(moneyBag.x, 70, 330),
       y: moneyBag.y - 24,
       until: millis() + 1200

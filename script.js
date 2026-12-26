@@ -145,10 +145,12 @@ let milestonesShown = {
 let loadingStartedAt = 0;
 let preparationStartedAt = 0;
 let characterSelectionStartedAt = 0;
+let levelSelectionStartedAt = 0;
 let difficultySelectionStartedAt = 0;
 let pausedAt = 0;
 
 const CHARACTER_SELECTION_DURATION = 10000;
+const LEVEL_SELECTION_DURATION = 5000;
 const DIFFICULTY_SELECTION_DURATION = 5000;
 
 const GET_READY_DURATION = 1000;
@@ -1137,6 +1139,7 @@ function drawCardMusicNotes(index, cardX) {
 function openLevelSelect() {
   gameState = "levelSelect";
   selectedLevel = 1;
+  levelSelectionStartedAt = millis();
 }
 
 /* DRAW LEVEL SELECTION SCREEN */
@@ -1145,60 +1148,95 @@ function drawLevelSelectScreen() {
   drawHeader();
   drawBackButton();
 
-  noStroke();
-  fill(COLORS.black);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(17);
+  const elapsed = millis() - levelSelectionStartedAt;
 
-  text("CHOOSE LEVEL", 200, 290);
+  const secondsLeft = max(
+    0,
+    ceil((LEVEL_SELECTION_DURATION - elapsed) / 1000)
+  );
 
   const levels = [
     {
       number: "LEVEL 1",
-      status: "UNLOCKED",
-      y: 110,
+      status: "",
+      key: 1,
+      y: 92,
       available: true
     },
     {
       number: "LEVEL 2",
       status: "COMING SOON",
-      y: 185,
+      key: 2,
+      y: 152,
       available: false
     },
     {
       number: "LEVEL 3",
       status: "COMING SOON",
-      y: 260,
+      key: 3,
+      y: 212,
       available: false
     }
   ];
 
   levels.forEach((level) => {
-    stroke(level.available ? COLORS.red : COLORS.lightGray);
-    strokeWeight(level.available ? 3 : 2);
+    const selected =
+      selectedLevel === level.key && level.available;
 
-    fill(level.available ? COLORS.paleRed : COLORS.lightGray);
+    stroke(COLORS.black);
+    strokeWeight(1);
 
-    rect(65, level.y, 270, 58, 14);
+    fill(
+      selected
+        ? COLORS.red
+        : COLORS.white
+    );
+
+    rect(75, level.y, 250, 48, 24);
 
     noStroke();
-    fill(level.available ? COLORS.black : COLORS.gray);
 
+    fill(
+      selected
+        ? COLORS.white
+        : level.available
+          ? COLORS.black
+          : COLORS.gray
+    );
+
+    textFont("Arial");
     textStyle(BOLD);
-    textSize(17);
 
-    text(level.number, 200, level.y + 19);
+    if (level.available) {
+      textSize(16);
+      text(level.number, 200, level.y + 24);
+    } else {
+      textSize(14);
+      text(level.number, 200, level.y + 16);
 
-    textStyle(BOLD);
-    textSize(11);
-
-    fill(level.available ? COLORS.red : COLORS.gray);
-
-    text(level.status, 200, level.y + 40);
+      textSize(10);
+      text("COMING SOON", 200, level.y + 32);
+    }
   });
 
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(15);
+
+  text("CHOOSE LEVEL", 200, 290);
+
+  fill(COLORS.black);
+  textSize(23);
+
+  text(secondsLeft, 200, 313);
+
   drawButton("NEXT", 115, 330, 170, 38);
+
+  if (elapsed >= LEVEL_SELECTION_DURATION) {
+    openDifficultySelect();
+  }
 }
 
 /* DIFFICULTY SELECTION */
@@ -1857,7 +1895,7 @@ function drawGameOverScreen() {
   fill(0, 0, 0, 100);
   rect(0, 0, width, height);
 
-  drawPanel(35, 45, 330, 330);
+  drawPanel(35, 45, 330, 290);
 
   textFont("Arial");
   textStyle(BOLD);
@@ -1907,17 +1945,20 @@ function drawGameOverScreen() {
 
   /* NEXT LEVEL BUTTON - COMING SOON */
 
-  drawButton("NEXT LEVEL", 105, 285, 190, 38, false);
-
-  noStroke();
-  fill(COLORS.black);
+  stroke(COLORS.black);
+  strokeWeight(1.5);
+  fill(COLORS.lightGray);
   rect(105, 285, 190, 38, 12);
 
-  fill(COLORS.white);
+  noStroke();
+  fill(COLORS.gray);
   textFont("Arial");
   textStyle(BOLD);
   textSize(13);
-  text("COMING SOON", 200, 304);
+  text("NEXT LEVEL", 200, 298);
+
+  textSize(10);
+  text("COMING SOON", 200, 313);
 
   /* COIN ICON AND SWOOPING COINS */
 
@@ -2080,16 +2121,16 @@ function handlePointerPress(x, y) {
 
   else if (gameState === "levelSelect") {
     if (
-      x >= 65 && x <= 335 &&
-      y >= 110 && y <= 168
+      x >= 75 && x <= 325 &&
+      y >= 92 && y <= 140
     ) {
       selectedLevel = 1;
     }
 
-    /* Level 1 is the only playable level. */
+    /* LEVEL 2 AND LEVEL 3 ARE NOT AVAILABLE. */
 
     if (
-      x > 105 && x < 295 &&
+      x > 115 && x < 285 &&
       y > 330 && y < 370 &&
       selectedLevel === 1
     ) {
@@ -2149,7 +2190,6 @@ function handlePointerPress(x, y) {
 
     } else if (x > 85 && x < 315 && y > 243 && y < 280) {
       openCharacterSelect();
-
     }
 
     /* NEXT LEVEL IS NOT ACTIVE YET. */

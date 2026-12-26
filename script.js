@@ -84,6 +84,8 @@ let audioUnlocking = false;
 
 let selectedCharacter = 0;
 let selectedDifficulty = "easy";
+let selectedLevel = 1;
+
 let gameState = "introLoading";
 let gameCanvas;
 
@@ -364,7 +366,10 @@ function getAudioForGameState() {
     };
   }
 
-  if (gameState === "difficultySelect") {
+  if (
+    gameState === "levelSelect" ||
+    gameState === "difficultySelect"
+  ) {
     return {
       key: "menu",
       file: AUDIO_FILES.menu
@@ -541,6 +546,8 @@ function draw() {
     drawStartScreen();
   } else if (gameState === "characterSelect") {
     drawCharacterSelectScreen();
+  } else if (gameState === "levelSelect") {
+    drawLevelSelectScreen();
   } else if (gameState === "difficultySelect") {
     drawDifficultyScreen();
   } else if (gameState === "loading") {
@@ -630,8 +637,6 @@ function drawIntroLoadingBar(progress) {
     barHeight,
     8
   );
-
-  /* LOADING TEXT AND PERCENTAGE */
 
   push();
 
@@ -839,7 +844,7 @@ function drawLifeIcons() {
   }
 }
 
-/* GAME HEADER - NO RED UNDERLINE */
+/* GAME HEADER */
 
 function drawHeader(subtitle) {
   fill(COLORS.black);
@@ -849,7 +854,7 @@ function drawHeader(subtitle) {
   textSize(25);
 
   text(GAME_TITLE, 200, subtitle ? 35 : 55);
-  
+
   if (subtitle) {
     textStyle(NORMAL);
     textSize(12);
@@ -904,7 +909,6 @@ function spawnHomeMusicNote() {
 function drawHomeMusicNotes() {
   if (millis() >= nextHomeNoteAt) {
     spawnHomeMusicNote();
-
     nextHomeNoteAt = millis() + 800;
   }
 
@@ -962,8 +966,8 @@ function drawStartScreen() {
 
   drawHomeMusicNotes();
 
-  drawCharacterImage(0, 74, 313, 145, 165);   // organ, left side
-  drawCharacterImage(1, 330, 300, 145, 165);  // tambourine, right side
+  drawCharacterImage(0, 74, 313, 145, 165);
+  drawCharacterImage(1, 330, 300, 145, 165);
 
   noStroke();
   fill(0, 0, 0, 180);
@@ -1080,7 +1084,7 @@ function drawCharacterSelectScreen() {
   drawButton("NEXT", 115, 330, 170, 38);
 
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
-    openDifficultySelect();
+    openLevelSelect();
   }
 }
 
@@ -1100,7 +1104,6 @@ function drawCardMusicNotes(index, cardX) {
   push();
   drawingContext.save();
 
-  // Only allow drawing inside this card.
   drawingContext.beginPath();
   drawingContext.rect(cardX + 3, 98, 134, 159);
   drawingContext.clip();
@@ -1127,6 +1130,75 @@ function drawCardMusicNotes(index, cardX) {
 
   drawingContext.restore();
   pop();
+}
+
+/* LEVEL SELECTION */
+
+function openLevelSelect() {
+  gameState = "levelSelect";
+  selectedLevel = 1;
+}
+
+/* DRAW LEVEL SELECTION SCREEN */
+
+function drawLevelSelectScreen() {
+  drawHeader();
+  drawBackButton();
+
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(17);
+
+  text("CHOOSE LEVEL", 200, 290);
+
+  const levels = [
+    {
+      number: "LEVEL 1",
+      status: "UNLOCKED",
+      y: 110,
+      available: true
+    },
+    {
+      number: "LEVEL 2",
+      status: "COMING SOON",
+      y: 185,
+      available: false
+    },
+    {
+      number: "LEVEL 3",
+      status: "COMING SOON",
+      y: 260,
+      available: false
+    }
+  ];
+
+  levels.forEach((level) => {
+    stroke(level.available ? COLORS.red : COLORS.lightGray);
+    strokeWeight(level.available ? 3 : 2);
+
+    fill(level.available ? COLORS.paleRed : COLORS.lightGray);
+
+    rect(65, level.y, 270, 58, 14);
+
+    noStroke();
+    fill(level.available ? COLORS.black : COLORS.gray);
+
+    textStyle(BOLD);
+    textSize(17);
+
+    text(level.number, 200, level.y + 19);
+
+    textStyle(BOLD);
+    textSize(11);
+
+    fill(level.available ? COLORS.red : COLORS.gray);
+
+    text(level.status, 200, level.y + 40);
+  });
+
+  drawButton("NEXT", 115, 330, 170, 38);
 }
 
 /* DIFFICULTY SELECTION */
@@ -1224,7 +1296,7 @@ function drawLoadingScreen() {
 
 function drawPreparationScreen() {
   drawGameplayBackground();
-  
+
   drawGameplayHUD(true);
   drawPlayer();
 
@@ -1347,7 +1419,6 @@ function spawnNote() {
   const size = 45;
   let x = random(28, width - 28);
 
-  // Pick another spot if a boulder is in the way (20 tries at most).
   for (let attempt = 0; attempt < 20; attempt++) {
     const blocked = fallingBoulders.some(
       (boulder) => boulder.y < 30 && abs(boulder.x - x) < 65
@@ -1365,32 +1436,6 @@ function spawnNote() {
     x,
     y: -size,
     size,
-    speed: noteSpeed
-  });
-}
-
-/* BOULDER SPAWNING */
-
-function spawnBoulder() {
-  let x = random(40, width - 40);
-
-  // Pick another spot if a coin is in the way (20 tries at most).
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const blocked = fallingNotes.some(
-      (note) => note.y < 0 && abs(note.x - x) < 65
-    );
-
-    if (!blocked) {
-      break;
-    }
-
-    x = random(40, width - 40);
-  }
-
-  fallingBoulders.push({
-    x,
-    y: -75,
-    size: 75,
     speed: noteSpeed
   });
 }
@@ -1500,6 +1545,7 @@ function updateAndDrawMoneyBag() {
 
     updateHighScore();
     moneyBag = null;
+
   } else if (moneyBag.y - moneyBag.size / 2 > height) {
     moneyBag = null;
   }
@@ -1528,32 +1574,29 @@ function updateAndDrawMoneyBag() {
 //}
 
 //function updateAndDrawDiscount() {
-  //if (!discountEarned && score >= DISCOUNT_SCORE) {
-    //discountEarned = true;
-    //discountX = 200;
-    //discountY = -20;
-    //playMilestoneEffect();
-  //}
-
-  //if (!discountEarned) {
-    //return;
-  //}
-
-  //discountY = min(discountY + 3, 375);
-
-  //if (discountY > 250) {
-  //  discountX = lerp(discountX, 346, 0.12);
-  //}
-
-  //drawCouponBadge(discountX, discountY);
+//  if (!discountEarned && score >= DISCOUNT_SCORE) {
+//    discountEarned = true;
+//    discountX = 200;
+//    discountY = -20;
+//    playMilestoneEffect();
+//  }
+//
+//  if (!discountEarned) {
+//    return;
+//  }
+//
+//  discountY = min(discountY + 3, 375);
+//
+//  if (discountY > 250) {
+//    discountX = lerp(discountX, 346, 0.12);
+//  }
+//
+//  drawCouponBadge(discountX, discountY);
 //}
 
 /* MAIN GAMEPLAY */
 
 function playGame() {
-  // Draw the gameplay background first.
-  // All gameplay objects and HUD elements appear above it.
-
   if (
     GameplayBackgroundImage &&
     GameplayBackgroundImage.width > 0
@@ -1603,7 +1646,6 @@ function playGame() {
 
   drawPlayer();
   drawFloatingMessages();
-  //updateAndDrawDiscount();
 
   drawGameplayHUD(true);
 }
@@ -1810,16 +1852,18 @@ function drawPauseScreen() {
 
 function drawGameOverScreen() {
   drawGameplayBackground();
+
   noStroke();
   fill(0, 0, 0, 100);
   rect(0, 0, width, height);
 
-  drawPanel(35, 75, 330, 250);
+  drawPanel(35, 45, 330, 330);
 
   textFont("Arial");
   textStyle(BOLD);
 
   /* COUNTING SCORE */
+
   const coinCount = min(score, 15);
   const elapsed = millis() - gameOverStartedAt;
   const flightTime = 700;
@@ -1838,33 +1882,45 @@ function drawGameOverScreen() {
 
   noStroke();
   fill(COLORS.black);
-  textSize(26);
-  text(gameOverReason === "time" ? "WELL DONE!" : "GAME OVER", 200, 110);
+  textSize(25);
 
-  textSize(15);
-  text("BLESSINGS", 200, 139);
-  text("RECEIVED:", 200, 158);
+  text(gameOverReason === "time" ? "WELL DONE!" : "GAME OVER", 200, 75);
+
+  textSize(14);
+  text("BLESSINGS", 200, 104);
+  text("RECEIVED:", 200, 121);
 
   fill(COLORS.red);
   textSize(22);
-  text(shownScore, 200, 183);
+  text(shownScore, 200, 146);
 
   fill(COLORS.black);
   textSize(11);
-  text("BEST:", 200, 211);
+  text("BEST:", 200, 169);
 
   fill(COLORS.red);
   textSize(14);
-  text(highScore, 200, 227);
+  text(highScore, 200, 185);
 
-  drawButton("RESTART", 105, 245, 190, 34);
-  drawButton("CHANGE PLAYER", 85, 285, 230, 32, false);
+  drawButton("RESTART", 105, 205, 190, 32);
+  drawButton("CHANGE PLAYER", 85, 245, 230, 32, false);
 
-  //if (score >= DISCOUNT_SCORE) {
-  //  drawCouponBadge(200, 360);
-  //}
+  /* NEXT LEVEL BUTTON - COMING SOON */
 
-  /* COIN ICON AND SWOOPING COINS (drawn last, so they stay on top) */
+  drawButton("NEXT LEVEL", 105, 285, 190, 38, false);
+
+  noStroke();
+  fill(COLORS.black);
+  rect(105, 285, 190, 38, 12);
+
+  fill(COLORS.white);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(13);
+  text("COMING SOON", 200, 304);
+
+  /* COIN ICON AND SWOOPING COINS */
+
   const coin = noteImages[0];
 
   if (coin && coin.width > 0) {
@@ -1877,7 +1933,7 @@ function drawGameOverScreen() {
         image(
           coin,
           bezierPoint(70, 70, 110, 200, t),
-          bezierPoint(110, 185, 200, 183, t),
+          bezierPoint(110, 185, 200, 146, t),
           28,
           28
         );
@@ -1896,7 +1952,7 @@ function endGame(reason) {
   gameOverReason = reason;
   gameState = "gameover";
 
-    gameOverStartedAt = millis();
+  gameOverStartedAt = millis();
 
   movingLeft = false;
   movingRight = false;
@@ -1910,11 +1966,13 @@ function endGame(reason) {
 function beginGame() {
   score = 0;
   lives = STARTING_LIVES;
-  //discountEarned = false;
 
   fallingNotes = [];
   fallingBoulders = [];
   floatingMessages = [];
+
+  moneyBag = null;
+  moneyBagSpawned = false;
 
   milestonesShown = {
     25: false,
@@ -1972,14 +2030,18 @@ function handlePointerPress(x, y) {
   /* BACK BUTTON */
 
   if (
-    ["characterSelect", "difficultySelect"].includes(gameState) &&
+    ["characterSelect", "levelSelect", "difficultySelect"].includes(gameState) &&
     x >= 15 && x <= 53 &&
     y >= 355 && y <= 385
   ) {
     if (gameState === "characterSelect") {
       gameState = "start";
-    } else if (gameState === "difficultySelect") {
+
+    } else if (gameState === "levelSelect") {
       openCharacterSelect();
+
+    } else if (gameState === "difficultySelect") {
+      openLevelSelect();
     }
 
     return;
@@ -2010,6 +2072,27 @@ function handlePointerPress(x, y) {
     }
 
     if (x > 115 && x < 285 && y > 330 && y < 370) {
+      openLevelSelect();
+    }
+  }
+
+  /* LEVEL SELECTION */
+
+  else if (gameState === "levelSelect") {
+    if (
+      x >= 65 && x <= 335 &&
+      y >= 110 && y <= 168
+    ) {
+      selectedLevel = 1;
+    }
+
+    /* Level 1 is the only playable level. */
+
+    if (
+      x > 105 && x < 295 &&
+      y > 330 && y < 370 &&
+      selectedLevel === 1
+    ) {
       openDifficultySelect();
     }
   }
@@ -2061,12 +2144,15 @@ function handlePointerPress(x, y) {
   /* GAME OVER SCREEN */
 
   else if (gameState === "gameover") {
-    if (x > 105 && x < 295 && y > 240 && y < 281) {
+    if (x > 105 && x < 295 && y > 200 && y < 240) {
       restartGame();
 
-    } else if (x > 85 && x < 315 && y > 283 && y < 319) {
+    } else if (x > 85 && x < 315 && y > 243 && y < 280) {
       openCharacterSelect();
+
     }
+
+    /* NEXT LEVEL IS NOT ACTIVE YET. */
   }
 }
 

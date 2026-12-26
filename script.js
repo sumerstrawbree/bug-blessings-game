@@ -97,6 +97,9 @@ let player = {
 
 /* GAMEPLAY VARIABLES */
 
+let totalCoinsToSpawn = 50;
+let coinsSpawned = 0;
+
 let fallingNotes = [];
 let fallingBoulders = [];
 let moneyBag = null;
@@ -124,9 +127,6 @@ let highScore = 0;
 let remainingTime = 90;
 let lastTimerUpdate = 0;
 
-/* COMBO SYSTEM */
-
-let comboStreak = 0;
 let floatingMessages = [];
 
 /* MILESTONE TRACKING */
@@ -1275,7 +1275,6 @@ function drawPreparationScreen() {
   fallingBoulders = [];
   moneyBag = null;
   moneyBagSpawned = false;
-  comboStreak = 0;
 }
 
 /* DIFFICULTY SETTINGS */
@@ -1283,23 +1282,30 @@ function drawPreparationScreen() {
 function setDifficulty() {
   if (selectedDifficulty === "easy") {
     remainingTime = 90;
+    totalCoinsToSpawn = 50;
     noteSpeed = 2.4;
-    spawnInterval = 1350;
+    spawnInterval = (90 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 3500;
     player.speed = 5;
+
   } else if (selectedDifficulty === "medium") {
     remainingTime = 60;
+    totalCoinsToSpawn = 70;
     noteSpeed = 3.3;
-    spawnInterval = 900;
+    spawnInterval = (60 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 2600;
     player.speed = 5.5;
+
   } else {
     remainingTime = 45;
+    totalCoinsToSpawn = 90;
     noteSpeed = 4.2;
-    spawnInterval = 670;
+    spawnInterval = (45 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 1900;
     player.speed = 6;
   }
+
+  coinsSpawned = 0;
 }
 
 /* PLAYER */
@@ -1430,36 +1436,50 @@ function isBoulderCaught(boulder) {
 
 /* UPDATE BOULDERS */
 
-function updateAndDrawBoulders() {
-  for (let i = fallingBoulders.length - 1; i >= 0; i--) {
-    const boulder = fallingBoulders[i];
+function updateAndDrawMoneyBag() {
+  if (!moneyBagSpawned && remainingTime <= 10) {
+    moneyBagSpawned = true;
 
-    boulder.y += boulder.speed;
+    moneyBag = {
+      x: random(35, width - 35),
+      y: -60,
+      size: 60,
+      speed: noteSpeed
+    };
+  }
 
-    drawBoulder(boulder);
+  if (!moneyBag) {
+    return;
+  }
 
-    if (isBoulderCaught(boulder)) {
-      fallingBoulders.splice(i, 1);
+  moneyBag.y += moneyBag.speed;
 
-      playRockSound();
+  if (MoneyBagImage && MoneyBagImage.width > 0) {
+    image(
+      MoneyBagImage,
+      moneyBag.x,
+      moneyBag.y,
+      moneyBag.size,
+      moneyBag.size
+    );
+  }
 
-      lives -= 1;
-      comboStreak = 0;
+  if (isNoteCaught(moneyBag)) {
+    playCoinSound();
+    score += 5;
 
-      floatingMessages.push({
-        text: "BOULDER HIT!",
-        x: constrain(boulder.x, 50, 350),
-        y: 345,
-        until: millis() + 850
-      });
+    floatingMessages.push({
+      text: checkMilestoneMessage() || "MONEY BAG +5",
+      x: constrain(moneyBag.x, 70, 330),
+      y: moneyBag.y - 24,
+      until: millis() + 1200
+    });
 
-      if (lives <= 0) {
-        endGame("lives");
-        return;
-      }
-    } else if (boulder.y - boulder.size / 2 > height) {
-      fallingBoulders.splice(i, 1);
-    }
+    updateHighScore();
+    moneyBag = null;
+
+  } else if (moneyBag.y - moneyBag.size / 2 > height) {
+    moneyBag = null;
   }
 }
 
@@ -1570,8 +1590,12 @@ function playGame() {
     return;
   }
 
-  if (millis() >= nextSpawnAt) {
+  if (
+    millis() >= nextSpawnAt &&
+    coinsSpawned < totalCoinsToSpawn
+  ) {
     spawnNote();
+    coinsSpawned++;
 
     nextSpawnAt = millis() + spawnInterval;
   }
@@ -1688,7 +1712,6 @@ function updateAndDrawNotes() {
     if (img && img.width > 0) {
       image(img, note.x, note.y, note.size, note.size);
     } else {
-      // Gold coin fallback if Coin1.png has not loaded.
       noStroke();
       fill("#D4AF37");
       circle(note.x, note.y, note.size);
@@ -1703,7 +1726,6 @@ function updateAndDrawNotes() {
       playCoinSound();
 
       score += 1;
-      comboStreak += 1;
 
       floatingMessages.push({
         text: "+1",
@@ -1711,13 +1733,6 @@ function updateAndDrawNotes() {
         y: note.y,
         until: millis() + 650
       });
-
-      let earnedComboBonus = false;
-
-      if (comboStreak % 5 === 0) {
-        score += 5;
-        earnedComboBonus = true;
-      }
 
       const milestoneMessage = checkMilestoneMessage();
 
@@ -1730,13 +1745,6 @@ function updateAndDrawNotes() {
         });
 
         playMilestoneEffect();
-      } else if (earnedComboBonus) {
-        floatingMessages.push({
-          text: "COMBO +5",
-          x: note.x,
-          y: note.y - 24,
-          until: millis() + 1200
-        });
       }
 
       updateHighScore();
@@ -1928,8 +1936,6 @@ function beginGame() {
   fallingBoulders = [];
   floatingMessages = [];
 
-  comboStreak = 0;
-
   milestonesShown = {
     25: false,
     50: false,
@@ -1970,7 +1976,6 @@ function exitToHome() {
   fallingNotes = [];
   fallingBoulders = [];
   floatingMessages = [];
-  comboStreak = 0;
 
   syncBackgroundAudio();
 }

@@ -111,18 +111,18 @@ let moneyBagSpawned = false;
 //let discountX = 200;
 //let discountY = -20;
 
-//let spawnInterval = 1050;
-//let noteSpeed = 2.5;
-//let boulderSpawnInterval = 4500;
-//let nextSpawnAt = 0;
-//let nextBoulderSpawnAt = 0;
+let spawnInterval = 1050;
+let noteSpeed = 2.5;
+let boulderSpawnInterval = 4500;
+let nextSpawnAt = 0;
+let nextBoulderSpawnAt = 0;
 
-//let score = 0;
-//let lives = STARTING_LIVES;
-//let highScore = 0;
+let score = 0;
+let lives = STARTING_LIVES;
+let highScore = 0;
 
-//let remainingTime = 90;
-//let lastTimerUpdate = 0;
+let remainingTime = 90;
+let lastTimerUpdate = 0;
 
 /* COMBO SYSTEM */
 
@@ -1284,20 +1284,20 @@ function setDifficulty() {
   if (selectedDifficulty === "easy") {
     remainingTime = 90;
     noteSpeed = 2.4;
-    spawnInterval = 1700;
-    boulderSpawnInterval = 5500;
+    spawnInterval = 1350;
+    boulderSpawnInterval = 3500;
     player.speed = 5;
   } else if (selectedDifficulty === "medium") {
     remainingTime = 60;
     noteSpeed = 3.3;
-    spawnInterval = 1350;
-    boulderSpawnInterval = 4500;
+    spawnInterval = 900;
+    boulderSpawnInterval = 2600;
     player.speed = 5.5;
   } else {
     remainingTime = 45;
     noteSpeed = 4.2;
-    spawnInterval = 1100;
-    boulderSpawnInterval = 3500;
+    spawnInterval = 670;
+    boulderSpawnInterval = 1900;
     player.speed = 6;
   }
 }
@@ -1339,13 +1339,53 @@ function movePlayer() {
 function spawnNote() {
   const type = 0;
   const size = 45;
+  let x = random(28, width - 28);
+
+  // Pick another spot if a boulder is in the way (20 tries at most).
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const blocked = fallingBoulders.some(
+      (boulder) => boulder.y < 30 && abs(boulder.x - x) < 65
+    );
+
+    if (!blocked) {
+      break;
+    }
+
+    x = random(28, width - 28);
+  }
 
   fallingNotes.push({
     type,
-    x: random(28, width - 28),
+    x,
     y: -size,
     size,
-    speed: noteSpeed * random(0.88, 1.12)
+    speed: noteSpeed
+  });
+}
+
+/* BOULDER SPAWNING */
+
+function spawnBoulder() {
+  let x = random(40, width - 40);
+
+  // Pick another spot if a coin is in the way (20 tries at most).
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const blocked = fallingNotes.some(
+      (note) => note.y < 0 && abs(note.x - x) < 65
+    );
+
+    if (!blocked) {
+      break;
+    }
+
+    x = random(40, width - 40);
+  }
+
+  fallingBoulders.push({
+    x,
+    y: -75,
+    size: 75,
+    speed: noteSpeed
   });
 }
 
@@ -1467,25 +1507,25 @@ function updateAndDrawMoneyBag() {
 
 /* DISCOUNT CODE BADGE */
 
-function drawCouponBadge(x, y) {
-  push();
-
-  stroke("#8C6B12");
-  strokeWeight(3);
-  fill("#FFD700");
-  rect(x - 46, y - 18, 92, 36, 8);
-
-  noStroke();
-  fill(COLORS.black);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(9);
-  text("★ 10% CODE ★", x, y - 8);
-  textSize(16);
-  text(DISCOUNT_CODE, x, y + 7);
-
-  pop();
-}
+//function drawCouponBadge(x, y) {
+//  push();
+//
+//  stroke("#8C6B12");
+//  strokeWeight(3);
+//  fill("#FFD700");
+//  rect(x - 46, y - 18, 92, 36, 8);
+//
+//  noStroke();
+//  fill(COLORS.black);
+//  textFont("Arial");
+//  textStyle(BOLD);
+//  textSize(9);
+//  text("★ 10% CODE ★", x, y - 8);
+//  textSize(16);
+//  text(DISCOUNT_CODE, x, y + 7);
+//
+//  pop();
+//}
 
 //function updateAndDrawDiscount() {
   //if (!discountEarned && score >= DISCOUNT_SCORE) {
@@ -1533,7 +1573,7 @@ function playGame() {
   if (millis() >= nextSpawnAt) {
     spawnNote();
 
-    nextSpawnAt = millis() + spawnInterval * random(0.8, 1.2);
+    nextSpawnAt = millis() + spawnInterval;
   }
 
   if (millis() >= nextBoulderSpawnAt) {
@@ -1832,9 +1872,9 @@ function drawGameOverScreen() {
   drawButton("RESTART", 105, 245, 190, 34);
   drawButton("CHANGE PLAYER", 85, 285, 230, 32, false);
 
-  if (score >= DISCOUNT_SCORE) {
-    drawCouponBadge(200, 360);
-  }
+  //if (score >= DISCOUNT_SCORE) {
+  //  drawCouponBadge(200, 360);
+  //}
 
   /* COIN ICON AND SWOOPING COINS (drawn last, so they stay on top) */
   const coin = noteImages[0];
@@ -1882,7 +1922,7 @@ function endGame(reason) {
 function beginGame() {
   score = 0;
   lives = STARTING_LIVES;
-  discountEarned = false;
+  //discountEarned = false;
 
   fallingNotes = [];
   fallingBoulders = [];

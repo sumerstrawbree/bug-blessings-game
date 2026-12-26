@@ -61,7 +61,7 @@ const INTRO_LOADING_DURATION = 2400;
 /* AUDIO */
 
 const AUDIO_FILES = {
-  home: "audio/HomeScreen.mp3",
+  home: "audio/BUGINTRO.wav",
   gameplay: "audio/GamePlay.mp3",
   effect: "audio/Effect.mp3",
   coin: "audio/Coin.mp3",

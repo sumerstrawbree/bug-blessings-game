@@ -104,25 +104,25 @@ let moneyBagSpawned = false;
 
 /* DISCOUNT CODE REWARD */
 
-const DISCOUNT_CODE = "BUG10";
-const DISCOUNT_SCORE = 130;
+//const DISCOUNT_CODE = "BUG10";
+//const DISCOUNT_SCORE = 100;
 
-let discountEarned = false;
-let discountX = 200;
-let discountY = -20;
+//let discountEarned = false;
+//let discountX = 200;
+//let discountY = -20;
 
-let spawnInterval = 1050;
-let noteSpeed = 2.5;
-let boulderSpawnInterval = 4500;
-let nextSpawnAt = 0;
-let nextBoulderSpawnAt = 0;
+//let spawnInterval = 1050;
+//let noteSpeed = 2.5;
+//let boulderSpawnInterval = 4500;
+//let nextSpawnAt = 0;
+//let nextBoulderSpawnAt = 0;
 
-let score = 0;
-let lives = STARTING_LIVES;
-let highScore = 0;
+//let score = 0;
+//let lives = STARTING_LIVES;
+//let highScore = 0;
 
-let remainingTime = 90;
-let lastTimerUpdate = 0;
+//let remainingTime = 90;
+//let lastTimerUpdate = 0;
 
 /* COMBO SYSTEM */
 
@@ -1487,26 +1487,26 @@ function drawCouponBadge(x, y) {
   pop();
 }
 
-function updateAndDrawDiscount() {
-  if (!discountEarned && score >= DISCOUNT_SCORE) {
-    discountEarned = true;
-    discountX = 200;
-    discountY = -20;
-    playMilestoneEffect();
-  }
+//function updateAndDrawDiscount() {
+  //if (!discountEarned && score >= DISCOUNT_SCORE) {
+    //discountEarned = true;
+    //discountX = 200;
+    //discountY = -20;
+    //playMilestoneEffect();
+  //}
 
-  if (!discountEarned) {
-    return;
-  }
+  //if (!discountEarned) {
+    //return;
+  //}
 
-  discountY = min(discountY + 3, 375);
+  //discountY = min(discountY + 3, 375);
 
-  if (discountY > 250) {
-    discountX = lerp(discountX, 346, 0.12);
-  }
+  //if (discountY > 250) {
+  //  discountX = lerp(discountX, 346, 0.12);
+  //}
 
-  drawCouponBadge(discountX, discountY);
-}
+  //drawCouponBadge(discountX, discountY);
+//}
 
 /* MAIN GAMEPLAY */
 
@@ -1559,7 +1559,7 @@ function playGame() {
 
   drawPlayer();
   drawFloatingMessages();
-  updateAndDrawDiscount();
+  //updateAndDrawDiscount();
 
   drawGameplayHUD(true);
 }

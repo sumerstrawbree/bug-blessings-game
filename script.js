@@ -62,18 +62,40 @@ const INTRO_LOADING_DURATION = 2400;
 
 const AUDIO_FILES = {
   home: "audio/HomeScreen.mp3",
-  character: "audio/ChooseYourCharacter.mp3",
-  menu: "audio/Difficulty_DirectionsScreen.mp3",
   gameplay: "audio/GamePlay.mp3",
   effect: "audio/Effect.mp3",
   coin: "audio/Coin.mp3",
-  rock: "audio/Rock.mp3"
+  rock: "audio/Rock.mp3",
+
+  choosePlayer: "audio/CHOOSEPLAYER.wav",
+  chooseDifficulty: "audio/CHOOSEDIFFICULTY.wav",
+  gameOver: "audio/GAMEOVER.wav",
+  hallelujah: "audio/HALEJUEA.wav",
+  holyGhost: "audio/HOLYGHOST.wav",
+  shoutTrack: "audio/ShoutTrack.mp3",
+
+  blessed: "audio/BLESSED.wav",
+  superBlessed: "audio/SUPERBLESSED.wav",
+  ultraBlessed: "audio/ULTRABLESSED.wav",
+  overcomer: "audio/OVERCOMER.wav"
 };
 
 let backgroundAudio = null;
 let effectAudio = null;
 let coinAudio = null;
 let rockAudio = null;
+
+let choosePlayerAudio = null;
+let chooseDifficultyAudio = null;
+let gameOverAudio = null;
+let hallelujahAudio = null;
+let holyGhostAudio = null;
+let shoutTrackAudio = null;
+
+let blessedAudio = null;
+let superBlessedAudio = null;
+let ultraBlessedAudio = null;
+let overcomerAudio = null;
 
 let currentAudioKey = null;
 let backgroundAudioPaused = false;
@@ -156,6 +178,12 @@ const DIFFICULTY_SELECTION_DURATION = 5000;
 const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;
 const GO_DURATION = 500;
+
+const HOLY_GHOST_WARNING_TIME = 2000;
+const HOLY_GHOST_FLASH_SPEED = 70;
+
+let holyGhostActive = false;
+let holyGhostEndTime = 0;
 
 let pausedFromPreparation = false;
 
@@ -260,25 +288,77 @@ function setupAudio() {
   effectAudio = new Audio(AUDIO_FILES.effect);
   effectAudio.loop = false;
   effectAudio.volume = 0.8;
-  effectAudio.preload = "auto";
-  effectAudio.playsInline = true;
 
   coinAudio = new Audio(AUDIO_FILES.coin);
   coinAudio.loop = false;
   coinAudio.volume = 0.7;
-  coinAudio.preload = "auto";
-  coinAudio.playsInline = true;
 
   rockAudio = new Audio(AUDIO_FILES.rock);
   rockAudio.loop = false;
   rockAudio.volume = 0.8;
-  rockAudio.preload = "auto";
-  rockAudio.playsInline = true;
 
-  backgroundAudio.load();
-  effectAudio.load();
-  coinAudio.load();
-  rockAudio.load();
+  choosePlayerAudio = new Audio(AUDIO_FILES.choosePlayer);
+  choosePlayerAudio.loop = false;
+  choosePlayerAudio.volume = 0.8;
+
+  chooseDifficultyAudio = new Audio(AUDIO_FILES.chooseDifficulty);
+  chooseDifficultyAudio.loop = false;
+  chooseDifficultyAudio.volume = 0.8;
+
+  gameOverAudio = new Audio(AUDIO_FILES.gameOver);
+  gameOverAudio.loop = false;
+  gameOverAudio.volume = 0.8;
+
+  hallelujahAudio = new Audio(AUDIO_FILES.hallelujah);
+  hallelujahAudio.loop = false;
+  hallelujahAudio.volume = 0.8;
+
+  holyGhostAudio = new Audio(AUDIO_FILES.holyGhost);
+  holyGhostAudio.loop = false;
+  holyGhostAudio.volume = 0.8;
+
+  shoutTrackAudio = new Audio(AUDIO_FILES.shoutTrack);
+  shoutTrackAudio.loop = false;
+  shoutTrackAudio.volume = 0.35;
+
+  blessedAudio = new Audio(AUDIO_FILES.blessed);
+  blessedAudio.loop = false;
+  blessedAudio.volume = 0.8;
+
+  superBlessedAudio = new Audio(AUDIO_FILES.superBlessed);
+  superBlessedAudio.loop = false;
+  superBlessedAudio.volume = 0.8;
+
+  ultraBlessedAudio = new Audio(AUDIO_FILES.ultraBlessed);
+  ultraBlessedAudio.loop = false;
+  ultraBlessedAudio.volume = 0.8;
+
+  overcomerAudio = new Audio(AUDIO_FILES.overcomer);
+  overcomerAudio.loop = false;
+  overcomerAudio.volume = 0.8;
+
+  const allSounds = [
+    backgroundAudio,
+    effectAudio,
+    coinAudio,
+    rockAudio,
+    choosePlayerAudio,
+    chooseDifficultyAudio,
+    gameOverAudio,
+    hallelujahAudio,
+    holyGhostAudio,
+    shoutTrackAudio,
+    blessedAudio,
+    superBlessedAudio,
+    ultraBlessedAudio,
+    overcomerAudio
+  ];
+
+  allSounds.forEach((audio) => {
+    audio.preload = "auto";
+    audio.playsInline = true;
+    audio.load();
+  });
 }
 
 /* MOBILE AUDIO UNLOCKING */
@@ -290,7 +370,21 @@ function unlockAudio() {
 
   audioUnlocking = true;
 
-  const sounds = [effectAudio, coinAudio, rockAudio];
+  const sounds = [
+    effectAudio,
+    coinAudio,
+    rockAudio,
+    choosePlayerAudio,
+    chooseDifficultyAudio,
+    gameOverAudio,
+    hallelujahAudio,
+    holyGhostAudio,
+    shoutTrackAudio,
+    blessedAudio,
+    superBlessedAudio,
+    ultraBlessedAudio,
+    overcomerAudio
+  ];
 
   Promise.all(
     sounds.map((audio) => unlockSoundEffect(audio))
@@ -358,23 +452,6 @@ function getAudioForGameState() {
     return {
       key: "home",
       file: AUDIO_FILES.home
-    };
-  }
-
-  if (gameState === "characterSelect") {
-    return {
-      key: "character",
-      file: AUDIO_FILES.character
-    };
-  }
-
-  if (
-    gameState === "levelSelect" ||
-    gameState === "difficultySelect"
-  ) {
-    return {
-      key: "menu",
-      file: AUDIO_FILES.menu
     };
   }
 
@@ -456,6 +533,32 @@ function syncBackgroundAudio() {
         );
       });
     }
+  }
+}
+
+function playOneShot(audio, volume = null) {
+  if (!audio) {
+    return;
+  }
+
+  audio.pause();
+
+  try {
+    audio.currentTime = 0;
+  } catch (error) {
+    // Audio may not have loaded yet.
+  }
+
+  if (volume !== null) {
+    audio.volume = volume;
+  }
+
+  const playPromise = audio.play();
+
+  if (playPromise !== undefined) {
+    playPromise.catch((error) => {
+      console.log("Sound could not play.", error);
+    });
   }
 }
 
@@ -713,10 +816,26 @@ function updateHighScore() {
 
 function checkMilestoneMessage() {
   const milestones = [
-    { score: 100, message: "Overcomer!" },
-    { score: 75, message: "Ultra Blessed!" },
-    { score: 50, message: "Super Blessed!" },
-    { score: 25, message: "Blessed!" }
+    {
+      score: 100,
+      message: "Overcomer!",
+      audio: overcomerAudio
+    },
+    {
+      score: 75,
+      message: "Ultra Blessed!",
+      audio: ultraBlessedAudio
+    },
+    {
+      score: 50,
+      message: "Super Blessed!",
+      audio: superBlessedAudio
+    },
+    {
+      score: 25,
+      message: "Blessed!",
+      audio: blessedAudio
+    }
   ];
 
   for (const milestone of milestones) {
@@ -725,6 +844,9 @@ function checkMilestoneMessage() {
       !milestonesShown[milestone.score]
     ) {
       milestonesShown[milestone.score] = true;
+
+      playOneShot(milestone.audio);
+
       return milestone.message;
     }
   }
@@ -1020,6 +1142,16 @@ function drawCharacterImage(index, x, y, maxW, maxH) {
 
   img.style.opacity = "1";
   img.style.visibility = "visible";
+
+  if (
+    index === selectedCharacter &&
+    gameState === "playing" &&
+    shouldFlashHolyGhostCharacter()
+  ) {
+    img.style.filter = "brightness(0) invert(1)";
+  } else {
+    img.style.filter = "none";
+  }
 }
 
 function positionVisibleCharacters() {
@@ -1033,6 +1165,8 @@ function positionVisibleCharacters() {
 function openCharacterSelect() {
   gameState = "characterSelect";
   characterSelectionStartedAt = millis();
+
+  playOneShot(choosePlayerAudio);
 }
 
 function drawCharacterSelectScreen() {
@@ -1244,6 +1378,8 @@ function drawLevelSelectScreen() {
 function openDifficultySelect() {
   gameState = "difficultySelect";
   difficultySelectionStartedAt = millis();
+
+  playOneShot(chooseDifficultyAudio);
 }
 
 function drawDifficultyScreen() {
@@ -1418,6 +1554,32 @@ function setDifficulty() {
   coinsSpawned = 0;
 }
 
+/* HOLY GHOST WARNING FLASH */
+
+function shouldFlashHolyGhostCharacter() {
+  if (!holyGhostActive) {
+    return false;
+  }
+
+  const timeLeft = holyGhostEndTime - millis();
+
+  if (
+    timeLeft > HOLY_GHOST_WARNING_TIME ||
+    timeLeft <= 0
+  ) {
+    return false;
+  }
+
+  return floor(millis() / HOLY_GHOST_FLASH_SPEED) % 2 === 0;
+}
+
+/* ACTIVATE HOLY GHOST WARNING TIMER */
+
+function activateHolyGhost(duration) {
+  holyGhostActive = true;
+  holyGhostEndTime = millis() + duration;
+}
+
 /* PLAYER */
 
 function drawPlayer() {
@@ -1572,6 +1734,8 @@ function updateAndDrawMoneyBag() {
 
   if (isNoteCaught(moneyBag)) {
     playCoinSound();
+    playOneShot(hallelujahAudio);
+
     score += 5;
 
     floatingMessages.push({
@@ -1816,6 +1980,42 @@ function updateAndDrawNotes() {
   }
 }
 
+/* HOLY GHOST PICKUP COLLISION AND MOVEMENT */
+
+function updateAndDrawHolyGhostPickups() {
+  for (let i = holyGhostPickups.length - 1; i >= 0; i--) {
+    const holyGhost = holyGhostPickups[i];
+
+    // Move the Holy Ghost pickup downward.
+    holyGhost.y += holyGhost.speed;
+
+    // Draw the Holy Ghost pickup.
+    if (holyGhost.image && holyGhost.image.width > 0) {
+      image(
+        holyGhost.image,
+        holyGhost.x,
+        holyGhost.y,
+        holyGhost.size,
+        holyGhost.size
+      );
+    }
+
+    // Check whether the player catches the Holy Ghost.
+    if (isHolyGhostCaught(holyGhost)) {
+      activateHolyGhost(10000);
+
+      playOneShot(holyGhostAudio);
+      playOneShot(shoutTrackAudio, 0.35);
+
+      holyGhostPickups.splice(i, 1);
+    
+    } else if (holyGhost.y - holyGhost.size / 2 > height) {
+      // Remove it if it falls off the screen.
+      holyGhostPickups.splice(i, 1);
+    }
+  }
+}
+
 /* COIN COLLISION DETECTION */
 
 function isNoteCaught(note) {
@@ -2000,6 +2200,8 @@ function endGame(reason) {
   touchTargetX = null;
 
   updateHighScore();
+
+  playOneShot(gameOverAudio);
 }
 
 /* START AND RESTART */

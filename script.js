@@ -63,7 +63,6 @@ const INTRO_LOADING_DURATION = 2400;
 const AUDIO_FILES = {
   home: "audio/BUGINTRO.wav",
   gameplay: "audio/GamePlay.mp3",
-  effect: "audio/Effect.mp3",
   coin: "audio/Coin.mp3",
   rock: "audio/Rock.mp3",
 
@@ -126,8 +125,11 @@ let coinsSpawned = 0;
 
 let fallingNotes = [];
 let fallingBoulders = [];
-let moneyBag = null;
+
+let nextMoneyBagSpawnTime = 0;
 let moneyBagSpawned = false;
+
+let moneyBag = null;
 
 /* DISCOUNT CODE REWARD */
 
@@ -1543,41 +1545,15 @@ function setDifficulty() {
     player.speed = 5.5;
 
   } else {
-    remainingTime = 45;
+    remainingTime = 55;
     totalCoinsToSpawn = 190;
     noteSpeed = 4.4;
-    spawnInterval = (45 * 1000) / totalCoinsToSpawn;
+    spawnInterval = (55 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 3000;
     player.speed = 6;
   }
 
   coinsSpawned = 0;
-}
-
-/* HOLY GHOST WARNING FLASH */
-
-function shouldFlashHolyGhostCharacter() {
-  if (!holyGhostActive) {
-    return false;
-  }
-
-  const timeLeft = holyGhostEndTime - millis();
-
-  if (
-    timeLeft > HOLY_GHOST_WARNING_TIME ||
-    timeLeft <= 0
-  ) {
-    return false;
-  }
-
-  return floor(millis() / HOLY_GHOST_FLASH_SPEED) % 2 === 0;
-}
-
-/* ACTIVATE HOLY GHOST WARNING TIMER */
-
-function activateHolyGhost(duration) {
-  holyGhostActive = true;
-  holyGhostEndTime = millis() + duration;
 }
 
 /* PLAYER */
@@ -1710,8 +1686,19 @@ function isBoulderCaught(boulder) {
 
 /* MONEY BAG SPECIAL REWARD */
 
+function scheduleNextMoneyBag() {
+  // Random appearance every 8–18 seconds.
+  nextMoneyBagSpawnTime = millis() + random(8000, 18000);
+}
+
 function updateAndDrawMoneyBag() {
-  if (!moneyBagSpawned && remainingTime <= 10) {
+
+  // Spawn a money bag when its random timer expires.
+  if (
+    moneyBag === null &&
+    !moneyBagSpawned &&
+    millis() >= nextMoneyBagSpawnTime
+  ) {
     moneyBagSpawned = true;
 
     moneyBag = {
@@ -1722,17 +1709,28 @@ function updateAndDrawMoneyBag() {
     };
   }
 
+  // Nothing to update if no money bag exists.
   if (!moneyBag) {
     return;
   }
 
+  // Move the money bag downward.
   moneyBag.y += moneyBag.speed;
 
+  // Draw the money bag.
   if (MoneyBagImage && MoneyBagImage.width > 0) {
-    image(MoneyBagImage, moneyBag.x, moneyBag.y, moneyBag.size, moneyBag.size);
+    image(
+      MoneyBagImage,
+      moneyBag.x,
+      moneyBag.y,
+      moneyBag.size,
+      moneyBag.size
+    );
   }
 
+  // Player catches the money bag.
   if (isNoteCaught(moneyBag)) {
+
     playCoinSound();
     playOneShot(hallelujahAudio);
 
@@ -1746,10 +1744,21 @@ function updateAndDrawMoneyBag() {
     });
 
     updateHighScore();
-    moneyBag = null;
 
-  } else if (moneyBag.y - moneyBag.size / 2 > height) {
     moneyBag = null;
+    moneyBagSpawned = false;
+
+    scheduleNextMoneyBag();
+
+  } else if (
+    moneyBag.y - moneyBag.size / 2 > height
+  ) {
+
+    // Remove the money bag if it misses the player.
+    moneyBag = null;
+    moneyBagSpawned = false;
+
+    scheduleNextMoneyBag();
   }
 }
 
@@ -2216,6 +2225,7 @@ function beginGame() {
 
   moneyBag = null;
   moneyBagSpawned = false;
+  scheduleNextMoneyBag();
 
   milestonesShown = {
     25: false,

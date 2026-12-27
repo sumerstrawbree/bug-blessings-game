@@ -135,6 +135,7 @@ let gameOverAudio = null;
 let hallelujahAudio = null;
 let holyGhostAudio = null;
 let shoutTrackAudio = null;
+let shoutTrackActive = false;
 
 let blessedAudio = null;
 let superBlessedAudio = null;
@@ -227,7 +228,8 @@ const GO_DURATION = 500;
 
 const HOLY_GHOST_WARNING_TIME = 2000;
 const HOLY_GHOST_FLASH_SPEED = 70;
-const HOLY_GHOST_DURATION = 10000;
+const SHOUT_TRACK_SECONDS = 7;
+const HOLY_GHOST_DURATION = SHOUT_TRACK_SECONDS * 1000;
 
 let holyGhostActive = false;
 let holyGhostEndTime = 0;
@@ -305,7 +307,7 @@ function setup() {
 
   amplifyAudio(backgroundAudio, 0.5);
   amplifyAudio(holyGhostAudio, 4);
-  amplifyAudio(shoutTrackAudio, 0.5);
+  amplifyAudio(shoutTrackAudio, 0.35);
   amplifyAudio(hallelujahAudio, 1);
   amplifyAudio(blessedAudio, 1);
   amplifyAudio(superBlessedAudio, 1);
@@ -581,6 +583,8 @@ function syncBackgroundAudio() {
   }
 
   if (gameState === "paused") {
+    shoutTrackAudio.pause();
+
     if (!backgroundAudio.paused) {
       backgroundAudio.pause();
       backgroundAudioPaused = true;
@@ -621,6 +625,10 @@ function syncBackgroundAudio() {
 
     currentAudioKey = desiredAudio.key;
     backgroundAudioPaused = false;
+  }
+
+  if (updateShoutTrack()) {
+    return;
   }
 
   if (
@@ -675,52 +683,56 @@ function playOneShot(audio, volume = null) {
   }
 }
 
-//shout track fade
+//shout track: replaces the gameplay music after a Holy Ghost catch
 
-function playShoutTrackWithFade() {
-  if (!shoutTrackAudio || !audioContext) {
-    return;
-  }
+function startShoutTrack() {
+  stopShoutTrack();
+  shoutTrackActive = true;
+  syncBackgroundAudio();
+}
 
-  const gainNode = audioGainNodes.get(shoutTrackAudio);
-
-  if (!gainNode) {
-    return;
-  }
-
+function stopShoutTrack() {
+  shoutTrackActive = false;
   shoutTrackAudio.pause();
 
   try {
     shoutTrackAudio.currentTime = 0;
   } catch (error) {
   }
+}
 
-  const now = audioContext.currentTime;
+//returns true while the shout track is playing instead of the gameplay music
 
-  gainNode.gain.cancelScheduledValues(now);
-  gainNode.gain.setValueAtTime(0.35, now);
-  gainNode.gain.setValueAtTime(0.35, now + 4);
-  gainNode.gain.linearRampToValueAtTime(0, now + 5);
-
-  const playPromise = shoutTrackAudio.play();
-
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Shout Track could not play.", error);
-    });
+function updateShoutTrack() {
+  if (!shoutTrackActive) {
+    return false;
   }
 
-  setTimeout(() => {
-    shoutTrackAudio.pause();
+  if (
+    shoutTrackAudio.ended ||
+    shoutTrackAudio.currentTime >= SHOUT_TRACK_SECONDS
+  ) {
+    stopShoutTrack();
+    return false;
+  }
 
-    try {
-      shoutTrackAudio.currentTime = 0;
-    } catch (error) {
+  backgroundAudio.pause();
+
+  if (shoutTrackAudio.paused) {
+    const playPromise = shoutTrackAudio.play();
+
+    if (playPromise !== undefined) {
+      playPromise.catch((error) => {
+        //pausing the game interrupts play(), which is not a failure
+        if (error.name !== "AbortError") {
+          console.log("Shout Track could not play.", error);
+          stopShoutTrack();
+        }
+      });
     }
+  }
 
-    gainNode.gain.cancelScheduledValues(audioContext.currentTime);
-    gainNode.gain.setValueAtTime(0.35, audioContext.currentTime);
-  }, 5100);
+  return true;
 }
 
 //sound effects
@@ -1997,7 +2009,7 @@ function updateAndDrawHolyGhostPickups() {
       activateHolyGhost(HOLY_GHOST_DURATION);
 
       playOneShot(holyGhostAudio);
-      playShoutTrackWithFade();
+      startShoutTrack();
 
       floatingMessages.push({
         text: "HOLY GHOST!",
@@ -2447,7 +2459,7 @@ function endGame(reason) {
   touchTargetX = null;
 
   deactivateHolyGhost();
-  shoutTrackAudio.pause();
+  stopShoutTrack();
 
   updateHighScore();
 
@@ -2469,7 +2481,7 @@ function beginGame() {
 
   holyGhostPickups = [];
   deactivateHolyGhost();
-  shoutTrackAudio.pause();
+  stopShoutTrack();
   holyGhostSpawnedThisRound = false;
 
   scheduleNextMoneyBag();
@@ -2523,7 +2535,7 @@ function exitToHome() {
   holyGhostPickups = [];
 
   deactivateHolyGhost();
-  shoutTrackAudio.pause();
+  stopShoutTrack();
 
   syncBackgroundAudio();
 }

@@ -1,7 +1,7 @@
-const HOLY_GHOST_DURATION = 7; //seconds
+const HOLY_GHOST_DURATION = 10; // seconds
 const SHOUT_FILES = [
-  "assets/MaleShout.gif",    //player 1 (organ)
-  "assets/FemaleShout.gif"   //player 2 (tambourine)
+  "assets/MaleShout.gif",    // Player 1 (organ)
+  "assets/FemaleShout.gif"   // Player 2 (tambourine)
 ];
 
 let HolyGhostImage;
@@ -20,6 +20,16 @@ function isShieldActive() {
   );
 }
 
+//flash during the last 2 seconds (used by script.js)
+
+function shouldFlashHolyGhostCharacter() {
+  return (
+    isShieldActive() &&
+    (remainingTime - shieldEndsAt) * 1000 <= HOLY_GHOST_WARNING_TIME &&
+    floor(millis() / HOLY_GHOST_FLASH_SPEED) % 2 === 0
+  );
+}
+
 //load the images
 
 const holyOriginalPreload = preload;
@@ -27,7 +37,6 @@ preload = function () {
   holyOriginalPreload();
   HolyGhostImage = loadImage("assets/HolyGhost.png");
 
-  // Load the shout GIFs early so they appear without a delay.
   SHOUT_FILES.forEach((file) => {
     new Image().src = file;
   });
@@ -42,12 +51,10 @@ beginGame = function () {
   holyGhost = null;
   holyGhostSpawned = false;
   shieldEndsAt = null;
-
-  // Drop somewhere in the middle part of the round.
-  holyGhostDropTime = remainingTime * random(0.25, 0.45);
+  holyGhostDropTime = remainingTime * random(0.2, 0.35);
 };
 
-//drop and catch (runs only during gameplay)
+//drop and catch the holy ghost power-up
 
 const holyOriginalMessages = drawFloatingMessages;
 drawFloatingMessages = function () {
@@ -71,6 +78,8 @@ drawFloatingMessages = function () {
     if (isNoteCaught(holyGhost)) {
       shieldEndsAt = remainingTime - HOLY_GHOST_DURATION;
       holyGhost = null;
+      playOneShot(holyGhostAudio);
+      playOneShot(shoutTrackAudio, 1.0);
     } else if (holyGhost.y - holyGhost.size / 2 > height) {
       holyGhost = null;
     }
@@ -79,14 +88,14 @@ drawFloatingMessages = function () {
   holyOriginalMessages();
 };
 
-//boulders pass through while protected
+//boulders pass through while shield is active
 
 const holyOriginalBoulderCaught = isBoulderCaught;
 isBoulderCaught = function (boulder) {
   return !isShieldActive() && holyOriginalBoulderCaught(boulder);
 };
 
-//switch the character GIF
+//switch the character GIF when shield is active
 
 const holyOriginalDraw = draw;
 draw = function () {
@@ -100,5 +109,6 @@ draw = function () {
   } else if (!isShieldActive() && normalCharacterFile !== null) {
     characterElements[shoutCharacter].src = normalCharacterFile;
     normalCharacterFile = null;
+    shoutTrackAudio.pause();
   }
 };

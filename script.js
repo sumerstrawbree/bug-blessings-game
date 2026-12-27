@@ -12,8 +12,8 @@ const COLORS = {
 };
 
 const characterFiles = [
-  "assets/Organ.gif",
-  "assets/Tambourine.gif"
+  "assets/Organ.webp",
+  "assets/Tambourine.webp"
 ];
 
 const characterNames = [
@@ -22,7 +22,7 @@ const characterNames = [
 ];
 
 const noteFiles = [
-  "assets/Coin1.png"
+  "assets/Coin1.webp"
 ];
 
 //assets
@@ -56,21 +56,21 @@ const INTRO_LOADING_DURATION = 2400;
 //audio
 
 const AUDIO_FILES = {
-  home: "audio/OfficialBUGIntro.wav",
-  gameplay: "audio/OfficialBUGGameplay.wav",
+  home: "audio/OfficialBUGIntro.mp3",
+  gameplay: "audio/OfficialBUGGameplay.mp3",
   coin: "audio/Coin.mp3",
   rock: "audio/Rock.mp3",
 
-  choosePlayer: "audio/CHOOSEPLAYER.wav",
-  chooseDifficulty: "audio/CHOOSEDIFFICULTY.wav",
-  gameOver: "audio/GAMEOVER.wav",
-  hallelujah: "audio/HALEJUEA.wav",
-  holyGhost: "audio/HOLYGHOST.wav",
+  choosePlayer: "audio/CHOOSEPLAYER.mp3",
+  chooseDifficulty: "audio/CHOOSEDIFFICULTY.mp3",
+  gameOver: "audio/GAMEOVER.mp3",
+  hallelujah: "audio/HALEJUEA.mp3",
+  holyGhost: "audio/HOLYGHOST.mp3",
   shoutTrack: "audio/ShoutTrack.mp3",
 
-  blessed: "audio/BLESSED.wav",
-  superBlessed: "audio/SUPERBLESSED.wav",
-  ultraBlessed: "audio/ULTRABLESSED.wav",
+  blessed: "audio/BLESSED.mp3",
+  superBlessed: "audio/SUPERBLESSED.mp3",
+  ultraBlessed: "audio/ULTRABLESSED.mp3",
   //overcomer: "audio/OVERCOMER.wav"
 };
 
@@ -239,20 +239,24 @@ let movingRight = false;
 let touchTargetX = null;
 
 let lastPointerActionTime = 0;
+let lastTouchTime = -Infinity;
+
+const PRESS_DELAY = 300;
+const GHOST_CLICK_DELAY = 1000;
 let gameOverReason = "";
 let gameOverStartedAt = 0;
 
 //preload
 
 function preload() {
-  BUGLogoImage = loadImage("assets/BUGLogo.png");
-  HomeFadeImage = loadImage("assets/HomeFade.png");
-  AngelImage = loadImage("assets/Angel.png");
-  BoulderImage = loadImage("assets/Boulder1.png");
-  MoneyBagImage = loadImage("assets/MoneyBag1.png");
-  HolyGhostImage = loadImage("assets/HolyGhost.png");
-  ChoirBGImage = loadImage("assets/Choir2.PNG");
-  GameplayBackgroundImage = loadImage("assets/GodBG1.png");
+  BUGLogoImage = loadImage("assets/BUGLogo.webp");
+  HomeFadeImage = loadImage("assets/HomeFade.webp");
+  AngelImage = loadImage("assets/Angel.webp");
+  BoulderImage = loadImage("assets/Boulder1.webp");
+  MoneyBagImage = loadImage("assets/MoneyBag1.webp");
+  HolyGhostImage = loadImage("assets/HolyGhost.webp");
+  ChoirBGImage = loadImage("assets/Choir2.webp");
+  GameplayBackgroundImage = loadImage("assets/GodBG1.webp");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadImage(file));
@@ -1939,8 +1943,8 @@ function activateHolyGhost(duration = 7000) {
   holyGhostEndTime = millis() + duration;
 
   const shoutFile = selectedCharacter === 0
-    ? "assets/MaleShout.gif"
-    : "assets/FemaleShout.gif";
+    ? "assets/MaleShout.webp"
+    : "assets/FemaleShout.webp";
 
   if (characterElements[selectedCharacter]) {
     characterElements[selectedCharacter].src = shoutFile;
@@ -2527,7 +2531,7 @@ function exitToHome() {
 //mouse and touch controls
 
 function handlePointerPress(x, y) {
-  if (millis() - lastPointerActionTime < 100) {
+  if (millis() - lastPointerActionTime < PRESS_DELAY) {
     return;
   }
 
@@ -2711,6 +2715,11 @@ function mousePressed() {
     gameCanvas.elt.focus();
   }
 
+  //phones send a fake mouse click after each tap, which skipped screens
+  if (millis() - lastTouchTime < GHOST_CLICK_DELAY) {
+    return false;
+  }
+
   handlePointerPress(mouseX, mouseY);
   syncBackgroundAudio();
 
@@ -2720,6 +2729,7 @@ function mousePressed() {
 //touch input
 
 function touchStarted() {
+  lastTouchTime = millis();
   unlockAudio();
 
   if (gameCanvas) {
@@ -2747,6 +2757,8 @@ function touchMoved() {
 }
 
 function touchEnded() {
+  lastTouchTime = millis();
+
   if (!touches.length) {
     touchTargetX = null;
   }

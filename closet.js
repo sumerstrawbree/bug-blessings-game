@@ -9,14 +9,14 @@ const CLOSET_SAVE_KEY = "blessUpGodOutfits3";
 
 const OUTFIT_FILES = [
   [ //player 1
-    "assets/Organ.gif",
-    "assets/TSOrgan.gif",
-    "assets/GoatOrgan.gif"
+    "assets/Organ.webp",
+    "assets/TSOrgan.webp",
+    "assets/GoatOrgan.webp"
   ],
   [ //player 2
-    "assets/Tambourine.gif",
-    "assets/TSTambourine.gif",
-    "assets/GoatTambourine.gif"
+    "assets/Tambourine.webp",
+    "assets/TSTambourine.webp",
+    "assets/GoatTambourine.webp"
   ]
 ];
 
@@ -408,7 +408,7 @@ handlePointerPress = function (x, y) {
     return;
   }
 
-  if (millis() - lastPointerActionTime < 100) {
+  if (millis() - lastPointerActionTime < PRESS_DELAY) {
     return;
   }
 

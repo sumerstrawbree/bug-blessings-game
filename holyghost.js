@@ -1,9 +1,7 @@
-/* HOLY GHOST POWER-UP */
-
-const HOLY_GHOST_DURATION = 7; // seconds
+const HOLY_GHOST_DURATION = 7; //seconds
 const SHOUT_FILES = [
-  "assets/MaleShout.gif",    // Player 1 (organ)
-  "assets/FemaleShout.gif"   // Player 2 (tambourine)
+  "assets/MaleShout.gif",    //player 1 (organ)
+  "assets/FemaleShout.gif"   //player 2 (tambourine)
 ];
 
 let HolyGhostImage;
@@ -22,7 +20,7 @@ function isShieldActive() {
   );
 }
 
-/* LOAD THE IMAGES */
+//load the images
 
 const holyOriginalPreload = preload;
 preload = function () {
@@ -35,7 +33,7 @@ preload = function () {
   });
 };
 
-/* RESET EACH ROUND */
+//reset each round
 
 const holyOriginalBeginGame = beginGame;
 beginGame = function () {
@@ -49,7 +47,7 @@ beginGame = function () {
   holyGhostDropTime = remainingTime * random(0.25, 0.45);
 };
 
-/* DROP AND CATCH (runs only during gameplay) */
+//drop and catch (runs only during gameplay)
 
 const holyOriginalMessages = drawFloatingMessages;
 drawFloatingMessages = function () {
@@ -81,14 +79,14 @@ drawFloatingMessages = function () {
   holyOriginalMessages();
 };
 
-/* BOULDERS PASS THROUGH WHILE PROTECTED */
+//boulders pass through while protected
 
 const holyOriginalBoulderCaught = isBoulderCaught;
 isBoulderCaught = function (boulder) {
   return !isShieldActive() && holyOriginalBoulderCaught(boulder);
 };
 
-/* SWITCH THE CHARACTER GIF */
+//switch the character GIF
 
 const holyOriginalDraw = draw;
 draw = function () {

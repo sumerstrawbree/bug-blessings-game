@@ -32,6 +32,7 @@ let BUGLogoImage;
 let AngelImage;
 let BoulderImage;
 let MoneyBagImage;
+let HolyGhostImage;
 let GameplayBackgroundImage;
 let ChoirBGImage;
 
@@ -55,8 +56,8 @@ const INTRO_LOADING_DURATION = 2400;
 //audio
 
 const AUDIO_FILES = {
-  home: "audio/BUGINTRO.wav",
-  gameplay: "audio/GamePlay.mp3",
+  home: "audio/OfficialBUGIntro.wav",
+  gameplay: "audio/OfficialBUGGameplay.wav",
   coin: "audio/Coin.mp3",
   rock: "audio/Rock.mp3",
 
@@ -70,8 +71,34 @@ const AUDIO_FILES = {
   blessed: "audio/BLESSED.wav",
   superBlessed: "audio/SUPERBLESSED.wav",
   ultraBlessed: "audio/ULTRABLESSED.wav",
-  overcomer: "audio/OVERCOMER.wav"
+  //overcomer: "audio/OVERCOMER.wav"
 };
+
+let audioContext;
+let audioGainNodes = new Map();
+
+function setupAudioAmplification() {
+  audioContext = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function amplifyAudio(audio, volume = 1.5) {
+  if (!audio || !audioContext) return;
+
+  let gainNode = audioGainNodes.get(audio);
+
+  if (!gainNode) {
+    const source = audioContext.createMediaElementSource(audio);
+    gainNode = audioContext.createGain();
+
+    source.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+
+    audioGainNodes.set(audio, gainNode);
+  }
+
+  gainNode.gain.value = volume;
+  audio.volume = 1;
+}
 
 let backgroundAudio = null;
 let effectAudio = null;
@@ -88,7 +115,7 @@ let shoutTrackAudio = null;
 let blessedAudio = null;
 let superBlessedAudio = null;
 let ultraBlessedAudio = null;
-let overcomerAudio = null;
+//let overcomerAudio = null;
 
 let currentAudioKey = null;
 let backgroundAudioPaused = false;
@@ -125,14 +152,11 @@ let moneyBagSpawned = false;
 
 let moneyBag = null;
 
-//discount code reward
+const SPECIAL_ITEM_SPAWN_GAP = 7000;
 
-//const DISCOUNT_CODE = "BUG10";
-//const DISCOUNT_SCORE = 100;
-
-//let discountEarned = false;
-//let discountX = 200;
-//let discountY = -20;
+let holyGhostPickups = [];
+let nextHolyGhostSpawnTime = 0;
+let holyGhostSpawnedThisRound = false;
 
 let spawnInterval = 1050;
 let noteSpeed = 2.5;
@@ -177,6 +201,7 @@ const GO_DURATION = 500;
 
 const HOLY_GHOST_WARNING_TIME = 2000;
 const HOLY_GHOST_FLASH_SPEED = 70;
+const HOLY_GHOST_DURATION = 10000;
 
 let holyGhostActive = false;
 let holyGhostEndTime = 0;
@@ -199,6 +224,7 @@ function preload() {
   AngelImage = loadImage("assets/Angel.png");
   BoulderImage = loadImage("assets/Boulder1.png");
   MoneyBagImage = loadImage("assets/MoneyBag1.png");
+  HolyGhostImage = loadImage("assets/HolyGhost.png");
   ChoirBGImage = loadImage("assets/Choir2.PNG");
   GameplayBackgroundImage = loadImage("assets/GodBG1.png");
 
@@ -225,6 +251,7 @@ function setup() {
 
   loadHighScore();
   setupAudio();
+  setupAudioAmplification();
   createCharacterImages();
 
   window.addEventListener(
@@ -241,6 +268,14 @@ function setup() {
 
   window.addEventListener("resize", positionVisibleCharacters);
   window.addEventListener("scroll", positionVisibleCharacters);
+
+  amplifyAudio(backgroundAudio, 0.5);
+  amplifyAudio(holyGhostAudio, 4);
+  amplifyAudio(shoutTrackAudio, 0.5);
+  amplifyAudio(hallelujahAudio, 1);
+  amplifyAudio(blessedAudio, 1);
+  amplifyAudio(superBlessedAudio, 1);
+  amplifyAudio(ultraBlessedAudio, 1);
 }
 
 //create character gif elements
@@ -277,13 +312,9 @@ function createCharacterImages() {
 function setupAudio() {
   backgroundAudio = new Audio();
   backgroundAudio.loop = true;
-  backgroundAudio.volume = 0.5;
+  backgroundAudio.volume = 1;
   backgroundAudio.preload = "auto";
   backgroundAudio.playsInline = true;
-
-  effectAudio = new Audio(AUDIO_FILES.effect);
-  effectAudio.loop = false;
-  effectAudio.volume = 0.8;
 
   coinAudio = new Audio(AUDIO_FILES.coin);
   coinAudio.loop = false;
@@ -307,31 +338,35 @@ function setupAudio() {
 
   hallelujahAudio = new Audio(AUDIO_FILES.hallelujah);
   hallelujahAudio.loop = false;
-  hallelujahAudio.volume = 0.8;
+  hallelujahAudio.volume = 1;
 
   holyGhostAudio = new Audio(AUDIO_FILES.holyGhost);
   holyGhostAudio.loop = false;
-  holyGhostAudio.volume = 0.8;
+  holyGhostAudio.volume = 1;
 
   shoutTrackAudio = new Audio(AUDIO_FILES.shoutTrack);
   shoutTrackAudio.loop = false;
-  shoutTrackAudio.volume = 0.35;
+  shoutTrackAudio.volume = 1;
 
   blessedAudio = new Audio(AUDIO_FILES.blessed);
   blessedAudio.loop = false;
-  blessedAudio.volume = 0.8;
+  blessedAudio.volume = 1;
 
   superBlessedAudio = new Audio(AUDIO_FILES.superBlessed);
   superBlessedAudio.loop = false;
-  superBlessedAudio.volume = 0.8;
+  superBlessedAudio.volume = 1;
 
   ultraBlessedAudio = new Audio(AUDIO_FILES.ultraBlessed);
   ultraBlessedAudio.loop = false;
-  ultraBlessedAudio.volume = 0.8;
+  ultraBlessedAudio.volume = 1;
 
-  overcomerAudio = new Audio(AUDIO_FILES.overcomer);
-  overcomerAudio.loop = false;
-  overcomerAudio.volume = 0.8;
+  effectAudio = new Audio("audio/Effect.mp3");
+  effectAudio.loop = false;
+  effectAudio.volume = 0.8;
+
+  //overcomerAudio = new Audio(AUDIO_FILES.overcomer);
+  //overcomerAudio.loop = false;
+  //overcomerAudio.volume = 1;
 
   const allSounds = [
     backgroundAudio,
@@ -347,13 +382,22 @@ function setupAudio() {
     blessedAudio,
     superBlessedAudio,
     ultraBlessedAudio,
-    overcomerAudio
+    //overcomerAudio
   ];
 
   allSounds.forEach((audio) => {
+    if (!audio) {
+      return;
+    }
+
     audio.preload = "auto";
     audio.playsInline = true;
-    audio.load();
+
+    try {
+      audio.load();
+    } catch (error) {
+      console.log("Audio could not preload.", error);
+    }
   });
 }
 
@@ -379,7 +423,7 @@ function unlockAudio() {
     blessedAudio,
     superBlessedAudio,
     ultraBlessedAudio,
-    overcomerAudio
+    //overcomerAudio
   ];
 
   Promise.all(
@@ -400,7 +444,7 @@ function unlockAudio() {
 function unlockSoundEffect(audio) {
   return new Promise((resolve) => {
     if (!audio) {
-      resolve(false);
+      resolve(true);
       return;
     }
 
@@ -413,7 +457,15 @@ function unlockSoundEffect(audio) {
       // Audio may not have loaded yet.
     }
 
-    const playPromise = audio.play();
+    let playPromise;
+
+    try {
+      playPromise = audio.play();
+    } catch (error) {
+      audio.muted = originalMuted;
+      resolve(false);
+      return;
+    }
 
     if (playPromise !== undefined) {
       playPromise
@@ -547,83 +599,81 @@ function playOneShot(audio, volume = null) {
     audio.volume = volume;
   }
 
-  const playPromise = audio.play();
+  try {
+    const playPromise = audio.play();
+
+    if (playPromise !== undefined) {
+      playPromise.catch((error) => {
+        console.log("Sound could not play.", error);
+      });
+    }
+  } catch (error) {
+    console.log("Sound could not play.", error);
+  }
+}
+
+//shout track fade
+
+function playShoutTrackWithFade() {
+  if (!shoutTrackAudio || !audioContext) {
+    return;
+  }
+
+  const gainNode = audioGainNodes.get(shoutTrackAudio);
+
+  if (!gainNode) {
+    return;
+  }
+
+  shoutTrackAudio.pause();
+
+  try {
+    shoutTrackAudio.currentTime = 0;
+  } catch (error) {
+  }
+
+  const now = audioContext.currentTime;
+
+  gainNode.gain.cancelScheduledValues(now);
+  gainNode.gain.setValueAtTime(0.35, now);
+  gainNode.gain.setValueAtTime(0.35, now + 4);
+  gainNode.gain.linearRampToValueAtTime(0, now + 5);
+
+  const playPromise = shoutTrackAudio.play();
 
   if (playPromise !== undefined) {
     playPromise.catch((error) => {
-      console.log("Sound could not play.", error);
+      console.log("Shout Track could not play.", error);
     });
   }
+
+  setTimeout(() => {
+    shoutTrackAudio.pause();
+
+    try {
+      shoutTrackAudio.currentTime = 0;
+    } catch (error) {
+    }
+
+    gainNode.gain.cancelScheduledValues(audioContext.currentTime);
+    gainNode.gain.setValueAtTime(0.35, audioContext.currentTime);
+  }, 5100);
 }
 
 //sound effects
 
 function playMilestoneEffect() {
-  if (!effectAudio) {
-    return;
-  }
-
-  effectAudio.pause();
-
-  try {
-    effectAudio.currentTime = 0;
-  } catch (error) {
-    // Audio may not have loaded yet.
-  }
-
-  const playPromise = effectAudio.play();
-
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Milestone sound could not play.", error);
-    });
-  }
+  playOneShot(effectAudio);
 }
 
 function playCoinSound() {
-  if (!coinAudio) {
-    return;
-  }
-
-  coinAudio.pause();
-
-  try {
-    coinAudio.currentTime = 0;
-  } catch (error) {
-    // Audio may not have loaded yet.
-  }
-
-  const playPromise = coinAudio.play();
-
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Coin sound could not play.", error);
-    });
-  }
+  playOneShot(coinAudio);
 }
 
 //boulder hit sound
 
 function playRockSound() {
-  if (!rockAudio) {
-    return;
-  }
-
-  rockAudio.pause();
-
-  try {
-    rockAudio.currentTime = 0;
-  } catch (error) {
-    // Audio may not have loaded yet.
-  }
-
-  const playPromise = rockAudio.play();
-
-  if (playPromise !== undefined) {
-    playPromise.catch((error) => {
-      console.log("Rock sound could not play.", error);
-    });
-  }
+  playOneShot(rockAudio);
 }
 
 //main draw loop
@@ -811,12 +861,12 @@ function updateHighScore() {
 function checkMilestoneMessage() {
   const milestones = [
     {
-      score: 100,
-      message: "Overcomer!",
-      audio: overcomerAudio
+      //score: 100,
+      //message: "Overcomer!",
+      //audio: overcomerAudio
     },
     {
-      score: 75,
+      score: 100,
       message: "Ultra Blessed!",
       audio: ultraBlessedAudio
     },
@@ -834,6 +884,7 @@ function checkMilestoneMessage() {
 
   for (const milestone of milestones) {
     if (
+      milestone.score !== undefined &&
       score >= milestone.score &&
       !milestonesShown[milestone.score]
     ) {
@@ -1098,6 +1149,22 @@ function drawStartScreen() {
   text("BEST: " + highScore, 200, 309);
 
   drawButton("PLAY", 135, 330, 130, 38);
+}
+
+//holy ghost flash warning
+
+function shouldFlashHolyGhostCharacter() {
+  if (!holyGhostActive) {
+    return false;
+  }
+
+  const timeLeft = holyGhostEndTime - millis();
+
+  return (
+    timeLeft > 0 &&
+    timeLeft <= HOLY_GHOST_WARNING_TIME &&
+    floor(millis() / HOLY_GHOST_FLASH_SPEED) % 2 === 0
+  );
 }
 
 //animated character gifs
@@ -1515,6 +1582,10 @@ function drawPreparationScreen() {
   fallingBoulders = [];
   moneyBag = null;
   moneyBagSpawned = false;
+  holyGhostPickups = [];
+
+  scheduleNextMoneyBag();
+  scheduleNextHolyGhost();
 }
 
 //difficulty settings
@@ -1523,7 +1594,7 @@ function setDifficulty() {
   if (selectedDifficulty === "easy") {
     remainingTime = 90;
     totalCoinsToSpawn = 130;
-    noteSpeed = 2.4;
+    noteSpeed = 2;
     spawnInterval = (90 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 5000;
     player.speed = 5;
@@ -1531,7 +1602,7 @@ function setDifficulty() {
   } else if (selectedDifficulty === "medium") {
     remainingTime = 60;
     totalCoinsToSpawn = 160;
-    noteSpeed = 3.4;
+    noteSpeed = 3;
     spawnInterval = (60 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 4500;
     player.speed = 5.5;
@@ -1539,7 +1610,7 @@ function setDifficulty() {
   } else {
     remainingTime = 55;
     totalCoinsToSpawn = 190;
-    noteSpeed = 4.4;
+    noteSpeed = 3.5;
     spawnInterval = (55 * 1000) / totalCoinsToSpawn;
     boulderSpawnInterval = 3000;
     player.speed = 6;
@@ -1642,11 +1713,15 @@ function updateAndDrawBoulders() {
     drawBoulder(boulder);
 
     if (isBoulderCaught(boulder)) {
+      fallingBoulders.splice(i, 1);
+
+      if (holyGhostActive) {
+        continue;
+      }
+
       playRockSound();
 
       lives--;
-
-      fallingBoulders.splice(i, 1);
 
       if (lives <= 0) {
         lives = 0;
@@ -1681,11 +1756,18 @@ function isBoulderCaught(boulder) {
 function scheduleNextMoneyBag() {
   // Random appearance every 8–18 seconds.
   nextMoneyBagSpawnTime = millis() + random(8000, 18000);
+
+  if (!holyGhostSpawnedThisRound) {
+    nextHolyGhostSpawnTime = max(
+      nextHolyGhostSpawnTime,
+      nextMoneyBagSpawnTime + SPECIAL_ITEM_SPAWN_GAP
+    );
+  }
 }
 
 function updateAndDrawMoneyBag() {
 
-  // Spawn a money bag when its random timer expires.
+  // Spawn the money bag once, when its random timer expires.
   if (
     moneyBag === null &&
     !moneyBagSpawned &&
@@ -1697,7 +1779,7 @@ function updateAndDrawMoneyBag() {
       x: random(35, width - 35),
       y: -60,
       size: 60,
-      speed: noteSpeed
+      speed: noteSpeed * 0.5
     };
   }
 
@@ -1738,9 +1820,6 @@ function updateAndDrawMoneyBag() {
     updateHighScore();
 
     moneyBag = null;
-    moneyBagSpawned = false;
-
-    scheduleNextMoneyBag();
 
   } else if (
     moneyBag.y - moneyBag.size / 2 > height
@@ -1748,10 +1827,131 @@ function updateAndDrawMoneyBag() {
 
     // Remove the money bag if it misses the player.
     moneyBag = null;
-    moneyBagSpawned = false;
-
-    scheduleNextMoneyBag();
   }
+}
+
+//holy ghost spawning
+
+function scheduleNextHolyGhost() {
+  const randomDelay = random(10000, 18000);
+
+  nextHolyGhostSpawnTime = max(
+    millis() + randomDelay,
+    nextMoneyBagSpawnTime + SPECIAL_ITEM_SPAWN_GAP
+  );
+}
+
+function spawnHolyGhost() {
+  if (holyGhostSpawnedThisRound) {
+    return;
+  }
+
+  if (!HolyGhostImage || HolyGhostImage.width <= 0) {
+    return;
+  }
+
+  holyGhostSpawnedThisRound = true;
+
+  holyGhostPickups.push({
+    x: random(40, width - 40),
+    y: -60,
+    size: 55,
+    speed: noteSpeed * 0.5,
+    image: HolyGhostImage
+  });
+}
+
+//holy ghost power
+
+function activateHolyGhost(duration = 7000) {
+  holyGhostActive = true;
+  holyGhostEndTime = millis() + duration;
+
+  const shoutFile = selectedCharacter === 0
+    ? "assets/MaleShout.gif"
+    : "assets/FemaleShout.gif";
+
+  if (characterElements[selectedCharacter]) {
+    characterElements[selectedCharacter].src = shoutFile;
+  }
+}
+
+function updateHolyGhostPower() {
+  if (holyGhostActive && millis() >= holyGhostEndTime) {
+    holyGhostActive = false;
+    holyGhostEndTime = 0;
+
+    showOutfit(
+      selectedCharacter,
+      equippedOutfits[selectedCharacter]
+    );
+  }
+}
+
+//holy ghost pickup collision and movement
+
+function updateAndDrawHolyGhostPickups() {
+  if (
+    holyGhostPickups.length === 0 &&
+    millis() >= nextHolyGhostSpawnTime
+  ) {
+    spawnHolyGhost();
+  }
+
+  for (let i = holyGhostPickups.length - 1; i >= 0; i--) {
+    const holyGhost = holyGhostPickups[i];
+
+    // Move the Holy Ghost pickup downward.
+    holyGhost.y += holyGhost.speed;
+
+    // Draw the Holy Ghost pickup.
+    if (holyGhost.image && holyGhost.image.width > 0) {
+      image(
+        holyGhost.image,
+        holyGhost.x,
+        holyGhost.y,
+        holyGhost.size,
+        holyGhost.size
+      );
+    }
+
+    // Check whether the player catches the Holy Ghost.
+    if (isHolyGhostCaught(holyGhost)) {
+      activateHolyGhost(HOLY_GHOST_DURATION);
+
+      playOneShot(holyGhostAudio);
+      playShoutTrackWithFade();
+
+      floatingMessages.push({
+        text: "HOLY GHOST!",
+        x: holyGhost.x,
+        y: holyGhost.y - 25,
+        until: millis() + 1200
+      });
+
+      holyGhostPickups.splice(i, 1);
+
+    } else if (holyGhost.y - holyGhost.size / 2 > height) {
+      // Remove it if it falls off the screen.
+      holyGhostPickups.splice(i, 1);
+    }
+  }
+}
+
+//holy ghost collision detection
+
+function isHolyGhostCaught(holyGhost) {
+  const playerLeft = player.x - 43;
+  const playerRight = player.x + 43;
+  const playerTop = player.y - 48;
+  const playerBottom = player.y + 48;
+
+  return (
+    holyGhost.x + holyGhost.size / 2 > playerLeft &&
+    holyGhost.x - holyGhost.size / 2 < playerRight &&
+    holyGhost.y + holyGhost.size / 2 > playerTop &&
+    holyGhost.y - holyGhost.size / 2 < playerBottom
+  );
 }
 
 //discount code badge
@@ -1808,8 +2008,9 @@ function playGame() {
   } else {
     background(COLORS.white);
   }
-
+  
   updateTimer();
+  updateHolyGhostPower();
   movePlayer();
 
   if (gameState !== "playing") {
@@ -1846,6 +2047,12 @@ function playGame() {
   }
 
   updateAndDrawMoneyBag();
+
+  if (gameState !== "playing") {
+    return;
+  }
+
+  updateAndDrawHolyGhostPickups();
 
   drawPlayer();
   drawFloatingMessages();
@@ -1968,8 +2175,6 @@ function updateAndDrawNotes() {
           y: note.y - 24,
           until: millis() + 1200
         });
-
-        playMilestoneEffect();
       }
 
       updateHighScore();
@@ -1977,42 +2182,6 @@ function updateAndDrawNotes() {
 
     } else if (note.y - note.size / 2 > height) {
       fallingNotes.splice(i, 1);
-    }
-  }
-}
-
-//holy ghost pickup collision and movement
-
-function updateAndDrawHolyGhostPickups() {
-  for (let i = holyGhostPickups.length - 1; i >= 0; i--) {
-    const holyGhost = holyGhostPickups[i];
-
-    // Move the Holy Ghost pickup downward.
-    holyGhost.y += holyGhost.speed;
-
-    // Draw the Holy Ghost pickup.
-    if (holyGhost.image && holyGhost.image.width > 0) {
-      image(
-        holyGhost.image,
-        holyGhost.x,
-        holyGhost.y,
-        holyGhost.size,
-        holyGhost.size
-      );
-    }
-
-    // Check whether the player catches the Holy Ghost.
-    if (isHolyGhostCaught(holyGhost)) {
-      activateHolyGhost(10000);
-
-      playOneShot(holyGhostAudio);
-      playOneShot(shoutTrackAudio, 0.35);
-
-      holyGhostPickups.splice(i, 1);
-    
-    } else if (holyGhost.y - holyGhost.size / 2 > height) {
-      // Remove it if it falls off the screen.
-      holyGhostPickups.splice(i, 1);
     }
   }
 }
@@ -2200,6 +2369,9 @@ function endGame(reason) {
   movingRight = false;
   touchTargetX = null;
 
+  holyGhostActive = false;
+  holyGhostEndTime = 0;
+
   updateHighScore();
 
   playOneShot(gameOverAudio);
@@ -2217,7 +2389,17 @@ function beginGame() {
 
   moneyBag = null;
   moneyBagSpawned = false;
+
+  holyGhostPickups = [];
+  holyGhostActive = false;
+  holyGhostEndTime = 0;
+  holyGhostSpawnedThisRound = false;
+
   scheduleNextMoneyBag();
+
+  if (!holyGhostSpawnedThisRound) {
+    scheduleNextHolyGhost();
+  }
 
   milestonesShown = {
     25: false,
@@ -2259,6 +2441,12 @@ function exitToHome() {
   fallingNotes = [];
   fallingBoulders = [];
   floatingMessages = [];
+
+  moneyBag = null;
+  holyGhostPickups = [];
+
+  holyGhostActive = false;
+  holyGhostEndTime = 0;
 
   syncBackgroundAudio();
 }
@@ -2431,6 +2619,8 @@ function resumeGame() {
 
       nextSpawnAt += pauseDuration;
       nextBoulderSpawnAt += pauseDuration;
+      nextMoneyBagSpawnTime += pauseDuration;
+      nextHolyGhostSpawnTime += pauseDuration;
     }
   }
 }

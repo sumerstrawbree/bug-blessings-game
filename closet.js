@@ -1,6 +1,3 @@
-
-/* CLOSET AND CHARACTER UNLOCKS */
-
 const OUTFIT_NAMES = [
   "SIGNATURE FIT",
   "TRU SAINT SET",
@@ -10,15 +7,13 @@ const OUTFIT_NAMES = [
 const OUTFIT_SCORES = [0, 120, 140];
 const CLOSET_SAVE_KEY = "blessUpGodOutfits3";
 
-// Order matches OUTFIT_NAMES.
-// First row is Player 1, second row is Player 2.
 const OUTFIT_FILES = [
-  [
+  [ //player 1
     "assets/Organ.gif",
     "assets/TSOrgan.gif",
     "assets/GoatOrgan.gif"
   ],
-  [
+  [ //player 2
     "assets/Tambourine.gif",
     "assets/TSTambourine.gif",
     "assets/GoatTambourine.gif"
@@ -33,8 +28,6 @@ let pendingUnlocks = [];
 let unlockScreenStartedAt = 0;
 let hasNewOutfit = false;
 
-/* SAVE AND LOAD */
-
 try {
   const saved = JSON.parse(localStorage.getItem(CLOSET_SAVE_KEY));
 
@@ -44,7 +37,6 @@ try {
     hasNewOutfit = saved.isNew || false;
   }
 } catch (error) {
-  // Saving is optional.
 }
 
 function saveCloset() {
@@ -58,7 +50,6 @@ function saveCloset() {
       })
     );
   } catch (error) {
-    // Saving is optional.
   }
 }
 
@@ -77,7 +68,7 @@ function wearEquippedOutfits() {
   });
 }
 
-/* NEW CHARACTER UNLOCKED SCREEN */
+//new character unlocked popup
 
 function drawUnlockScreen() {
   const outfit = pendingUnlocks[0];
@@ -110,35 +101,35 @@ function drawUnlockScreen() {
   drawButton("CONTINUE", 115, 298, 170, 36);
 }
 
-/* STORE ICON ON CHARACTER SELECTION SCREEN */
+//hanger icon
 
 function drawHangerIcon() {
-  // Black icon background.
+  //black icon background
   stroke(COLORS.white);
   strokeWeight(2);
   fill(COLORS.black);
   rect(332, 273, 44, 44, 10);
 
-  // Hanger hook.
+  //hanger
   noFill();
   stroke(COLORS.white);
   strokeWeight(2);
 
   arc(354, 284, 9, 9, PI, TWO_PI + HALF_PI);
 
-  // Hanger shape.
+  //hanger shape
   line(354, 289, 354, 293);
   line(354, 293, 340, 306);
   line(340, 306, 368, 306);
   line(368, 306, 354, 293);
 
-  // Red notification circle.
+  //red notification circle
   if (hasNewOutfit) {
     noStroke();
     fill(COLORS.red);
     circle(364, 275, 19);
 
-    // White notification number.
+    //white notification number
     fill(COLORS.white);
     textFont("Arial");
     textStyle(BOLD);
@@ -147,7 +138,7 @@ function drawHangerIcon() {
     text("1", 364, 275);
   }
 
-  // Store label beneath the icon.
+  //store label beneath the icon
   noStroke();
   fill(COLORS.black);
   textFont("Arial");
@@ -160,12 +151,12 @@ function drawHangerIcon() {
   text("STORE", 354, 341);
 }
 
-/* CLOSET SCREEN */
+//closet screen
 
 function drawCloset() {
   const unlocked = unlockedOutfits.includes(closetOutfit);
 
-  // Store heading.
+  //store heading
   noStroke();
   fill(COLORS.black);
   textFont("Arial");
@@ -177,17 +168,17 @@ function drawCloset() {
   textSize(13);
   text("STORE", 200, 47);
 
-  // Character display box.
+  //character display box
   stroke(COLORS.black);
   strokeWeight(2);
   fill(unlocked ? COLORS.paleRed : COLORS.black);
   rect(100, 75, 200, 175, 18);
 
-  // Previous and next outfit arrows.
+  //previous and next outfit arrows
   drawButton("<", 45, 145, 40, 40, false);
   drawButton(">", 315, 145, 40, 40, false);
 
-  // Character or locked outfit.
+  //character or locked outfit
   if (unlocked) {
     showOutfit(closetCharacter, closetOutfit);
 
@@ -207,7 +198,7 @@ function drawCloset() {
     text("?", 200, 160);
   }
 
-  // Outfit name.
+  //outfit name
   noStroke();
   fill(unlocked ? COLORS.black : COLORS.white);
   textFont("Arial");
@@ -222,8 +213,7 @@ function drawCloset() {
     235
   );
 
-  // Player selection buttons.
-  // These are now between the character box and EQUIP.
+  //player selection buttons (between character box and equipped button)
   drawButton(
     "PLAYER 1",
     50,
@@ -242,7 +232,7 @@ function drawCloset() {
     closetCharacter === 1
   );
 
-  // Equip or unlock button.
+  //equip/unlock button
   let label = "EQUIP";
 
   if (!unlocked) {
@@ -259,14 +249,14 @@ function drawCloset() {
   drawButton("NEXT", 115, 355, 170, 30);
 }
 
-/* LEAVE STORE */
+//leave store
 
 function leaveCloset() {
   wearEquippedOutfits();
   openLevelSelect();
 }
 
-/* STORE TOUCH AND MOUSE CONTROLS */
+//store touch and mouse controls
 
 function pressCloset(x, y) {
   const total = OUTFIT_NAMES.length;
@@ -329,7 +319,7 @@ function pressCloset(x, y) {
   }
 }
 
-/* CONNECT THE CLOSET TO THE GAME */
+//connect the closet to the game
 
 const originalCreateCharacterImages = createCharacterImages;
 
@@ -351,7 +341,7 @@ draw = function () {
   }
 };
 
-/* ADD STORE ICON TO CHARACTER SELECTION */
+//add store icon to character selection
 
 const originalDrawCharacterSelectScreen =
   drawCharacterSelectScreen;
@@ -361,7 +351,7 @@ drawCharacterSelectScreen = function () {
   drawHangerIcon();
 };
 
-/* CHECK FOR NEW OUTFIT UNLOCKS */
+//check for new outfit unlocks
 
 const originalEndGame = endGame;
 
@@ -395,7 +385,7 @@ endGame = function (reason) {
   }
 };
 
-/* STORE ICON AND SCREEN INPUT */
+//store icon and screen input
 
 const originalHandlePointerPress = handlePointerPress;
 
@@ -453,7 +443,7 @@ handlePointerPress = function (x, y) {
   }
 };
 
-/* STORE AUDIO */
+//store audio
 
 const originalGetAudio = getAudioForGameState;
 

@@ -444,15 +444,3 @@ handlePointerPress = function (x, y) {
     }
   }
 };
-
-//store audio
-
-const originalGetAudio = getAudioForGameState;
-
-getAudioForGameState = function () {
-  if (gameState === "closet") {
-    return null;
-  }
-
-  return originalGetAudio();
-};

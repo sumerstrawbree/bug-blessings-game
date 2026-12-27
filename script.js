@@ -540,8 +540,18 @@ function unlockSoundEffect(audio) {
 
 //background audio control
 
+//the intro music plays from the home screen through choose difficulty
+
+const INTRO_MUSIC_SCREENS = [
+  "start",
+  "characterSelect",
+  "closet",
+  "levelSelect",
+  "difficultySelect"
+];
+
 function getAudioForGameState() {
-  if (gameState === "start") {
+  if (INTRO_MUSIC_SCREENS.includes(gameState)) {
     return {
       key: "home",
       file: AUDIO_FILES.home

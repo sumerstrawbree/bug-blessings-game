@@ -144,11 +144,11 @@ function drawHangerIcon() {
   textFont("Arial");
   textStyle(BOLD);
   textAlign(CENTER, CENTER);
-  textSize(8);
-  text("BLESS UP GOD", 354, 330);
+  textSize(10);
+  text("BLESS UP GOD", 354, 327);
 
   textSize(10);
-  text("STORE", 354, 341);
+  text("STORE", 354, 338);
 }
 
 //closet screen
@@ -243,7 +243,7 @@ function drawCloset() {
     label = "EQUIPPED";
   }
 
-  drawButton(label, 90, 310, 220, 38);
+  drawButton(label, 90, 305, 220, 38);
 
   // NEXT button replaces the old back button.
   drawButton("NEXT", 115, 355, 170, 30);
@@ -301,7 +301,7 @@ function pressCloset(x, y) {
   // Equip outfit.
   if (
     x >= 90 && x <= 310 &&
-    y >= 310 && y <= 348 &&
+    y >= 305 && y <= 343 &&
     unlockedOutfits.includes(closetOutfit)
   ) {
     equippedOutfits[closetCharacter] = closetOutfit;

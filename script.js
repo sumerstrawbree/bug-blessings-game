@@ -81,6 +81,30 @@ function setupAudioAmplification() {
   audioContext = new (window.AudioContext || window.webkitAudioContext)();
 }
 
+//browsers keep audio suspended until the player taps, clicks or presses a key
+
+function isAudioBlocked() {
+  return Boolean(audioContext) && audioContext.state !== "running";
+}
+
+function resumeAudioContext() {
+  if (isAudioBlocked()) {
+    audioContext.resume().catch((error) => {
+      console.log("Audio could not resume.", error);
+    });
+  }
+}
+
+function handleAudioGesture(event) {
+  resumeAudioContext();
+
+  if (event.type !== "keydown" && isIntroLoadingDone()) {
+    gameState = "start";
+  }
+
+  syncBackgroundAudio();
+}
+
 function amplifyAudio(audio, volume = 1.5) {
   if (!audio || !audioContext) return;
 
@@ -121,6 +145,8 @@ let currentAudioKey = null;
 let backgroundAudioPaused = false;
 let audioUnlocked = false;
 let audioUnlocking = false;
+const unlockedSounds = new Set();
+const soundsBeingUnlocked = new Set();
 
 //game state
 
@@ -266,6 +292,10 @@ function setup() {
     { passive: false }
   );
 
+  ["pointerup", "touchend", "click", "keydown"].forEach((type) => {
+    window.addEventListener(type, handleAudioGesture);
+  });
+
   window.addEventListener("resize", positionVisibleCharacters);
   window.addEventListener("scroll", positionVisibleCharacters);
 
@@ -360,7 +390,7 @@ function setupAudio() {
   ultraBlessedAudio.loop = false;
   ultraBlessedAudio.volume = 1;
 
-  effectAudio = new Audio("audio/Effect.mp3");
+  effectAudio = new Audio(AUDIO_FILES.hallelujah);
   effectAudio.loop = false;
   effectAudio.volume = 0.8;
 
@@ -443,10 +473,13 @@ function unlockAudio() {
 
 function unlockSoundEffect(audio) {
   return new Promise((resolve) => {
-    if (!audio) {
+    //never interrupt a sound that is ready or already playing
+    if (!audio || unlockedSounds.has(audio) || !audio.paused) {
       resolve(true);
       return;
     }
+
+    soundsBeingUnlocked.add(audio);
 
     const originalMuted = audio.muted;
     audio.muted = true;
@@ -462,6 +495,7 @@ function unlockSoundEffect(audio) {
     try {
       playPromise = audio.play();
     } catch (error) {
+      soundsBeingUnlocked.delete(audio);
       audio.muted = originalMuted;
       resolve(false);
       return;
@@ -470,6 +504,14 @@ function unlockSoundEffect(audio) {
     if (playPromise !== undefined) {
       playPromise
         .then(() => {
+          unlockedSounds.add(audio);
+
+          //the game started this sound for real, so let it play
+          if (!soundsBeingUnlocked.delete(audio)) {
+            resolve(true);
+            return;
+          }
+
           audio.pause();
 
           try {
@@ -482,10 +524,13 @@ function unlockSoundEffect(audio) {
           resolve(true);
         })
         .catch(() => {
+          soundsBeingUnlocked.delete(audio);
           audio.muted = originalMuted;
           resolve(false);
         });
     } else {
+      soundsBeingUnlocked.delete(audio);
+      unlockedSounds.add(audio);
       audio.pause();
       audio.muted = originalMuted;
       resolve(true);
@@ -586,6 +631,10 @@ function syncBackgroundAudio() {
 function playOneShot(audio, volume = null) {
   if (!audio) {
     return;
+  }
+
+  if (soundsBeingUnlocked.delete(audio)) {
+    audio.muted = false;
   }
 
   audio.pause();
@@ -714,6 +763,13 @@ function draw() {
 
 //intro loading screen
 
+function isIntroLoadingDone() {
+  return (
+    gameState === "introLoading" &&
+    millis() - introLoadingStartedAt >= INTRO_LOADING_DURATION
+  );
+}
+
 function drawIntroLoadingScreen() {
   const elapsed = millis() - introLoadingStartedAt;
 
@@ -740,7 +796,8 @@ function drawIntroLoadingScreen() {
 
   drawIntroLoadingBar(progress);
 
-  if (progress >= 1) {
+  //wait for a tap if the browser is blocking the intro music
+  if (progress >= 1 && !isAudioBlocked()) {
     gameState = "start";
   }
 }
@@ -796,7 +853,11 @@ function drawIntroLoadingBar(progress) {
   strokeWeight(3);
   fill(COLORS.white);
 
-  text("Loading...", width / 2, barY - 20);
+  text(
+    progress >= 1 ? "TAP TO START" : "Loading...",
+    width / 2,
+    barY - 20
+  );
   text(floor(progress * 100) + "%", width / 2, barY + 32);
 
   pop();
@@ -1876,15 +1937,17 @@ function activateHolyGhost(duration = 7000) {
   }
 }
 
+function deactivateHolyGhost() {
+  holyGhostActive = false;
+  holyGhostEndTime = 0;
+
+  //switch the shout animation back to the equipped outfit
+  wearEquippedOutfits();
+}
+
 function updateHolyGhostPower() {
   if (holyGhostActive && millis() >= holyGhostEndTime) {
-    holyGhostActive = false;
-    holyGhostEndTime = 0;
-
-    showOutfit(
-      selectedCharacter,
-      equippedOutfits[selectedCharacter]
-    );
+    deactivateHolyGhost();
   }
 }
 
@@ -2369,8 +2432,8 @@ function endGame(reason) {
   movingRight = false;
   touchTargetX = null;
 
-  holyGhostActive = false;
-  holyGhostEndTime = 0;
+  deactivateHolyGhost();
+  shoutTrackAudio.pause();
 
   updateHighScore();
 
@@ -2391,8 +2454,8 @@ function beginGame() {
   moneyBagSpawned = false;
 
   holyGhostPickups = [];
-  holyGhostActive = false;
-  holyGhostEndTime = 0;
+  deactivateHolyGhost();
+  shoutTrackAudio.pause();
   holyGhostSpawnedThisRound = false;
 
   scheduleNextMoneyBag();
@@ -2445,8 +2508,8 @@ function exitToHome() {
   moneyBag = null;
   holyGhostPickups = [];
 
-  holyGhostActive = false;
-  holyGhostEndTime = 0;
+  deactivateHolyGhost();
+  shoutTrackAudio.pause();
 
   syncBackgroundAudio();
 }
@@ -2621,6 +2684,10 @@ function resumeGame() {
       nextBoulderSpawnAt += pauseDuration;
       nextMoneyBagSpawnTime += pauseDuration;
       nextHolyGhostSpawnTime += pauseDuration;
+
+      if (holyGhostActive) {
+        holyGhostEndTime += pauseDuration;
+      }
     }
   }
 }
@@ -2715,6 +2782,19 @@ function handleKeyboardUp(event) {
     movingRight = false;
   }
 }
+
+//pause the round and the music when the player switches tabs
+//(syncBackgroundAudio restarts menu music when they come back)
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden || !backgroundAudio) {
+    return;
+  }
+
+  pauseGame();
+  backgroundAudio.pause();
+  shoutTrackAudio.pause();
+});
 
 //reset movement when window loses focus
 

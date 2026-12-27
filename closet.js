@@ -378,6 +378,8 @@ endGame = function (reason) {
     hasNewOutfit = true;
     saveCloset();
 
+    //let the unlock sound play instead of the game over voice
+    gameOverAudio.pause();
     playMilestoneEffect();
 
     unlockScreenStartedAt = millis();

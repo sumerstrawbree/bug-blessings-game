@@ -59,13 +59,12 @@ Each character's outfits are bought separately. Progress is saved in your browse
 ├── style.css        Page styling
 ├── script.js        Main game logic
 ├── closet.js        Outfit shop
-├── holyghost.js     Holy Ghost power-up
 ├── lib/             p5.js library
 ├── assets/          Images and animated GIFs
 └── audio/           Music and sound effects
 ```
 
-The script order in `index.html` matters: `script.js` must load before `closet.js` and `holyghost.js`.
+The script order in `index.html` matters: `script.js` must load before `closet.js`.
 
 ## Built With
 

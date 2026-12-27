@@ -95,14 +95,18 @@ function resumeAudioContext() {
   }
 }
 
-function handleAudioGesture(event) {
+function handleAudioGesture() {
   resumeAudioContext();
+  syncBackgroundAudio();
 
-  if (event.type !== "keydown" && isIntroLoadingDone()) {
-    gameState = "start";
+  //play the sound the browser blocked at the start of this tap
+  if (blockedSound) {
+    const audio = blockedSound;
+    blockedSound = null;
+    playOneShot(audio);
   }
 
-  syncBackgroundAudio();
+  unlockAudio();
 }
 
 function amplifyAudio(audio, volume = 1.5) {
@@ -146,6 +150,7 @@ let currentAudioKey = null;
 let backgroundAudioPaused = false;
 let audioUnlocked = false;
 let audioUnlocking = false;
+let blockedSound = null;
 const unlockedSounds = new Set();
 const soundsBeingUnlocked = new Set();
 
@@ -675,6 +680,10 @@ function playOneShot(audio, volume = null) {
 
     if (playPromise !== undefined) {
       playPromise.catch((error) => {
+        if (error.name === "NotAllowedError") {
+          blockedSound = audio;
+        }
+
         console.log("Sound could not play.", error);
       });
     }
@@ -789,13 +798,6 @@ function draw() {
 
 //intro loading screen
 
-function isIntroLoadingDone() {
-  return (
-    gameState === "introLoading" &&
-    millis() - introLoadingStartedAt >= INTRO_LOADING_DURATION
-  );
-}
-
 function drawIntroLoadingScreen() {
   const elapsed = millis() - introLoadingStartedAt;
 
@@ -822,8 +824,7 @@ function drawIntroLoadingScreen() {
 
   drawIntroLoadingBar(progress);
 
-  //wait for a tap if the browser is blocking the intro music
-  if (progress >= 1 && !isAudioBlocked()) {
+  if (progress >= 1) {
     gameState = "start";
   }
 }
@@ -879,11 +880,7 @@ function drawIntroLoadingBar(progress) {
   strokeWeight(3);
   fill(COLORS.white);
 
-  text(
-    progress >= 1 ? "TAP TO START" : "Loading...",
-    width / 2,
-    barY - 20
-  );
+  text("Loading...", width / 2, barY - 20);
   text(floor(progress * 100) + "%", width / 2, barY + 32);
 
   pop();

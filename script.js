@@ -1329,6 +1329,12 @@ function positionVisibleCharacters() {
 
 //character selection
 
+//change clothes button
+
+function drawChangeClothesButton() {
+  drawButton("CHANGE CLOTHES", 125, 365, 150, 30);
+}
+
 function openCharacterSelect() {
   gameState = "characterSelect";
   characterSelectionStartedAt = millis();
@@ -1347,7 +1353,7 @@ function drawCharacterSelectScreen() {
     ceil((CHARACTER_SELECTION_DURATION - elapsed) / 1000)
   );
 
-  const cardXs = [45, 215];
+  const cardXs = [35, 225];
 
   for (let i = 0; i < 2; i++) {
     const selected = selectedCharacter === i;
@@ -1386,6 +1392,8 @@ function drawCharacterSelectScreen() {
 
   drawButton("NEXT", 115, 330, 170, 38);
 
+  drawChangeClothesButton();
+  
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
     openLevelSelect();
   }
@@ -2614,6 +2622,18 @@ function handlePointerPress(x, y) {
   //character selection
 
   else if (gameState === "characterSelect") {
+
+    //open closet
+    if (
+      x >= 125 && x <= 275 &&
+      y >= 365 && y <= 395
+    ) {
+      if (typeof openCloset === "function") {
+        openCloset();
+      }
+      return;
+    }
+    
     if (y > 95 && y < 260) {
       if (x > 45 && x < 185) {
         selectedCharacter = 0;

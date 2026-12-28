@@ -115,19 +115,19 @@ function drawHangerIcon() {
   stroke(COLORS.white);
   strokeWeight(2);
 
-  arc(354, 284, 9, 9, PI, TWO_PI + HALF_PI);
+  arc(200, 166, 9, 9, PI, TWO_PI + HALF_PI);
 
   //hanger shape
-  line(354, 289, 354, 293);
-  line(354, 293, 340, 306);
-  line(340, 306, 368, 306);
-  line(368, 306, 354, 293);
+  line(200, 171, 200, 175);
+  line(200, 175, 186, 188);
+  line(186, 188, 214, 188);
+  line(214, 188, 200, 175);
 
   //red notification circle
   if (hasNewOutfit) {
     noStroke();
     fill(COLORS.red);
-    circle(255, 273, 19);
+    circle(210, 155, 19);
 
     //white notification number
     fill(COLORS.white);
@@ -135,7 +135,7 @@ function drawHangerIcon() {
     textStyle(BOLD);
     textSize(12);
     textAlign(CENTER, CENTER);
-    text("1", 255, 273);
+    text("1", 210, 155);
   }
 
   //store label beneath the icon
@@ -145,10 +145,10 @@ function drawHangerIcon() {
   textStyle(BOLD);
   textAlign(CENTER, CENTER);
   textSize(10);
-  text("CHANGE", 354, 327);
+  text("CHANGE", 200, 208);
 
   textSize(10);
-  text("CLOTHES", 354, 338);
+  text("CLOTHES", 200, 219);
 }
 
 //closet screen
@@ -348,7 +348,7 @@ const originalDrawCharacterSelectScreen =
 
 drawCharacterSelectScreen = function () {
   originalDrawCharacterSelectScreen();
-  drawChangeClothesButton();
+  drawHangerIcon();
 };
 
 //check for new outfit unlocks

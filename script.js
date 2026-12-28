@@ -30,6 +30,7 @@ const noteFiles = [
 let HomeFadeImage;
 let BUGLogoImage;
 let AngelImage;
+let LostAngelImage;
 let BoulderImage;
 let MoneyBagImage;
 let HolyGhostImage;
@@ -254,20 +255,44 @@ const GHOST_CLICK_DELAY = 1000;
 let gameOverReason = "";
 let gameOverStartedAt = 0;
 
-//preload
+//pictures
 
-function preload() {
-  BUGLogoImage = loadImage("assets/BUGLogo.webp");
-  HomeFadeImage = loadImage("assets/HomeFade.webp");
-  AngelImage = loadImage("assets/Angel.webp");
-  BoulderImage = loadImage("assets/Boulder1.webp");
-  MoneyBagImage = loadImage("assets/MoneyBag1.webp");
-  HolyGhostImage = loadImage("assets/HolyGhost.webp");
-  ChoirBGImage = loadImage("assets/Choir2.webp");
-  GameplayBackgroundImage = loadImage("assets/GodBG1.webp");
+const pictures = [];
+
+function loadPicture(file) {
+  const img = new Image();
+  img.src = file;
+  pictures.push(img);
+
+  return img;
+}
+
+function picturesLoaded() {
+  return pictures.every((img) => img.complete);
+}
+
+//p5 images are kept in memory copies that iPhones can wipe,
+//so draw straight from the image file instead
+
+function drawPicture(img, x, y, w, h) {
+  drawingContext.drawImage(img, x - w / 2, y - h / 2, w, h);
+}
+
+//load pictures
+
+function loadPictures() {
+  BUGLogoImage = loadPicture("assets/BUGLogo.webp");
+  HomeFadeImage = loadPicture("assets/HomeFade.webp");
+  AngelImage = loadPicture("assets/Angel.webp");
+  LostAngelImage = loadPicture("assets/AngelLost.webp");
+  BoulderImage = loadPicture("assets/Boulder1.webp");
+  MoneyBagImage = loadPicture("assets/MoneyBag1.webp");
+  HolyGhostImage = loadPicture("assets/HolyGhost.webp");
+  ChoirBGImage = loadPicture("assets/Choir2.webp");
+  GameplayBackgroundImage = loadPicture("assets/GodBG1.webp");
 
   noteFiles.forEach((file) => {
-    noteImages.push(loadImage(file));
+    noteImages.push(loadPicture(file));
   });
 }
 
@@ -283,7 +308,8 @@ function setup() {
   });
 
   textAlign(CENTER, CENTER);
-  imageMode(CENTER);
+
+  loadPictures();
 
   introLoadingStartedAt = millis();
 
@@ -806,7 +832,7 @@ function drawIntroLoadingScreen() {
     HomeFadeImage &&
     HomeFadeImage.width > 0
   ) {
-    image(
+    drawPicture(
       HomeFadeImage,
       width / 2,
       height / 2,
@@ -820,7 +846,7 @@ function drawIntroLoadingScreen() {
   const progress = constrain(
     elapsed / INTRO_LOADING_DURATION,
     0,
-    1
+    picturesLoaded() ? 1 : 0.99
   );
 
   //the browser only allows sound after a tap, so PLAY starts the music
@@ -1080,17 +1106,10 @@ function drawLifeIcons() {
     const x = 298 + i * 38;
     const y = 68;
 
-    if (AngelImage && AngelImage.width > 0) {
-      push();
+    const angel = i < lives ? AngelImage : LostAngelImage;
 
-      if (i >= lives) {
-        tint(110, 110, 110, 110);
-      } else {
-        noTint();
-      }
-
-      image(AngelImage, x, y, 34, 34);
-      pop();
+    if (angel && angel.width > 0) {
+      drawPicture(angel, x, y, 34, 34);
     } else {
       noStroke();
       fill(i < lives ? COLORS.red : 110);
@@ -1202,7 +1221,7 @@ function drawStartScreen() {
   background(COLORS.black);
 
   if (ChoirBGImage && ChoirBGImage.width > 0) {
-    image(ChoirBGImage, width / 2, height / 2, width, height);
+    drawPicture(ChoirBGImage, width / 2, height / 2, width, height);
   }
 
   if (BUGLogoImage && BUGLogoImage.width > 0) {
@@ -1211,7 +1230,7 @@ function drawStartScreen() {
       115 / BUGLogoImage.height
     );
 
-    image(
+    drawPicture(
       BUGLogoImage,
       200,
       80,
@@ -1781,7 +1800,7 @@ function spawnBoulder() {
 
 function drawBoulder(boulder) {
   if (BoulderImage && BoulderImage.width > 0) {
-    image(BoulderImage, boulder.x, boulder.y, boulder.size, boulder.size);
+    drawPicture(BoulderImage, boulder.x, boulder.y, boulder.size, boulder.size);
   } else {
     fill(COLORS.gray);
     noStroke();
@@ -1880,7 +1899,7 @@ function updateAndDrawMoneyBag() {
 
   // Draw the money bag.
   if (MoneyBagImage && MoneyBagImage.width > 0) {
-    image(
+    drawPicture(
       MoneyBagImage,
       moneyBag.x,
       moneyBag.y,
@@ -1995,7 +2014,7 @@ function updateAndDrawHolyGhostPickups() {
 
     // Draw the Holy Ghost pickup.
     if (holyGhost.image && holyGhost.image.width > 0) {
-      image(
+      drawPicture(
         holyGhost.image,
         holyGhost.x,
         holyGhost.y,
@@ -2093,7 +2112,7 @@ function playGame() {
     GameplayBackgroundImage &&
     GameplayBackgroundImage.width > 0
   ) {
-    image(GameplayBackgroundImage, width / 2, height / 2, width, height);
+    drawPicture(GameplayBackgroundImage, width / 2, height / 2, width, height);
   } else {
     background(COLORS.white);
   }
@@ -2156,7 +2175,7 @@ function drawGameplayBackground() {
     GameplayBackgroundImage &&
     GameplayBackgroundImage.width > 0
   ) {
-    image(GameplayBackgroundImage, width / 2, height / 2, width, height);
+    drawPicture(GameplayBackgroundImage, width / 2, height / 2, width, height);
   } else {
     background(COLORS.white);
   }
@@ -2231,7 +2250,7 @@ function updateAndDrawNotes() {
     const img = noteImages[note.type];
 
     if (img && img.width > 0) {
-      image(img, note.x, note.y, note.size, note.size);
+      drawPicture(img, note.x, note.y, note.size, note.size);
     } else {
       noStroke();
       fill("#D4AF37");
@@ -2424,13 +2443,13 @@ function drawGameOverScreen() {
   const coin = noteImages[0];
 
   if (coin && coin.width > 0) {
-    image(coin, 70, 110, 50, 50);
+    drawPicture(coin, 70, 110, 50, 50);
 
     for (let i = 0; i < coinCount; i++) {
       const t = (elapsed - i * coinDelay) / flightTime;
 
       if (t > 0 && t < 1) {
-        image(
+        drawPicture(
           coin,
           bezierPoint(70, 70, 110, 200, t),
           bezierPoint(110, 185, 200, 146, t),

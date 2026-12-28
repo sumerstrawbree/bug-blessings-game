@@ -163,10 +163,10 @@ function drawCloset() {
   textStyle(BOLD);
   textSize(21);
 
-  text("CHANGE", 200, 25);
+  text("CHANGE", 200, 27);
 
-  textSize(13);
-  text("CLOTHES", 200, 47);
+  textSize(21);
+  text("CLOTHES", 200, 49);
 
   //character display box
   stroke(COLORS.black);

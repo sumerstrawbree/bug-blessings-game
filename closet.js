@@ -1,5 +1,5 @@
 const OUTFIT_NAMES = [
-  "SIGNATURE FIT",
+  "SIGNATURE TEE",
   "TRU SAINT SET",
   "GODS GOAT SET"
 ];

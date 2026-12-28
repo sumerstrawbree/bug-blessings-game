@@ -234,14 +234,14 @@ function drawCloset() {
   );
 
   //equip/unlock button
-  let label = "EQUIP";
+  let label = "ADD TO CART";
 
   if (!unlocked) {
     label = OUTFIT_SCORES[closetOutfit] + " COINS TO UNLOCK";
   } else if (
     equippedOutfits[closetCharacter] === closetOutfit
   ) {
-    label = "EQUIPPED";
+    label = "ADDED";
   }
 
   drawButton(label, 90, 305, 220, 38);

@@ -127,7 +127,7 @@ function drawHangerIcon() {
   if (hasNewOutfit) {
     noStroke();
     fill(COLORS.red);
-    circle(210, 155, 19);
+    circle(214, 155, 19);
 
     //white notification number
     fill(COLORS.white);
@@ -135,7 +135,7 @@ function drawHangerIcon() {
     textStyle(BOLD);
     textSize(12);
     textAlign(CENTER, CENTER);
-    text("1", 210, 155);
+    text("1", 214, 155);
   }
 
   //store label beneath the icon

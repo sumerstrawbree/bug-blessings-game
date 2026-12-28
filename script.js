@@ -1377,7 +1377,7 @@ function drawCharacterSelectScreen() {
   fill(COLORS.black);
   textFont("Arial");
   textStyle(BOLD);
-  textSize(15);
+  textSize(18);
 
   text("CHOOSE PLAYER", 200, 290);
 
@@ -1526,7 +1526,7 @@ function drawLevelSelectScreen() {
   fill(COLORS.black);
   textFont("Arial");
   textStyle(BOLD);
-  textSize(15);
+  textSize(18);
 
   text("CHOOSE LEVEL", 200, 290);
 
@@ -1587,7 +1587,7 @@ function drawDifficultyScreen() {
   fill(COLORS.black);
   textFont("Arial");
   textStyle(BOLD);
-  textSize(15);
+  textSize(18);
 
   text("CHOOSE DIFFICULTY", 200, 290);
 

@@ -2427,21 +2427,30 @@ function drawGameOverScreen() {
   text(highScore, 200, 185);
 
   if (discountEarned) {
-  drawDiscountTicket(320, 165, 90, 42);
+  push();
 
   fill(COLORS.black);
   noStroke();
   textFont("Arial");
   textStyle(BOLD);
-  textSize(9);
+  textAlign(CENTER, CENTER);
+
+  //discount code
+  textSize(19);
+  text("IWON", 270, 148);
+
+  //discount message
+  textSize(8);
   text(
-    "Here's your discount code to use at",
-    200,
-    196
+    "Here's your 20% OFF discount code to use at",
+    270,
+    169
   );
 
   textSize(10);
-  text("www.blessupgod.com", 200, 207);
+  text("www.blessupgod.com", 270, 182);
+
+  pop();
 }
 
   drawButton("TRY AGAIN", 105, 205, 190, 32);

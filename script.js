@@ -2400,7 +2400,7 @@ function drawGameOverScreen() {
   fill(COLORS.black);
   textSize(25);
 
-  text(gameOverReason === "time" ? "WELL DONE!" : "GAME OVER", 200, 75);
+  text(gameOverReason === "time" ? "YOU'RE AN OVERCOMER!" : "GAME OVER", 200, 75);
 
   textSize(14);
   text("BLESSINGS", 200, 104);
@@ -2433,7 +2433,7 @@ function drawGameOverScreen() {
   textFont("Arial");
   textStyle(BOLD);
   textSize(13);
-  text("NEXT LEVEL", 200, 298);
+  text("NEW LEVEL", 200, 298);
 
   textSize(10);
   text("COMING SOON", 200, 313);

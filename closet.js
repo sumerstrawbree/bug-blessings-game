@@ -241,7 +241,7 @@ function drawCloset() {
   } else if (
     equippedOutfits[closetCharacter] === closetOutfit
   ) {
-    label = "ADDED";
+    label = "IN CART";
   }
 
   drawButton(label, 90, 305, 220, 38);

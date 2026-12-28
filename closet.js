@@ -265,6 +265,10 @@ function drawCloset() {
   textAlign(CENTER, CENTER);
   text(label, 200, 324);
 
+  // NEXT button replaces the old back button.
+  drawButton("NEXT", 115, 355, 170, 30);
+}
+  
 //leave store
 
 function leaveCloset() {

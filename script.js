@@ -52,6 +52,7 @@ let nextCardNoteAt = [0, 0];
 
 let introLoadingStartedAt = 0;
 const INTRO_LOADING_DURATION = 2400;
+let introReady = false;
 
 //audio
 
@@ -822,10 +823,12 @@ function drawIntroLoadingScreen() {
     1
   );
 
-  drawIntroLoadingBar(progress);
-
+  //the browser only allows sound after a tap, so PLAY starts the music
   if (progress >= 1) {
-    gameState = "start";
+    introReady = true;
+    drawButton("PLAY", 135, 285, 130, 38);
+  } else {
+    drawIntroLoadingBar(progress);
   }
 }
 
@@ -1232,7 +1235,7 @@ function drawStartScreen() {
   textSize(12);
   text("BEST: " + highScore, 200, 309);
 
-  drawButton("PLAY", 135, 330, 130, 38);
+  drawButton("ENTER", 135, 330, 130, 38);
 }
 
 //holy ghost flash warning
@@ -2563,6 +2566,18 @@ function handlePointerPress(x, y) {
       openLevelSelect();
     }
 
+    return;
+  }
+
+  //play button on the loading screen
+
+  if (
+    gameState === "introLoading" &&
+    introReady &&
+    x >= 115 && x <= 285 &&
+    y >= 280 && y <= 328
+  ) {
+    gameState = "start";
     return;
   }
 

@@ -145,10 +145,10 @@ function drawHangerIcon() {
   textStyle(BOLD);
   textAlign(CENTER, CENTER);
   textSize(10);
-  text("BLESS UP GOD", 354, 327);
+  text("CHANGE", 354, 327);
 
   textSize(10);
-  text("STORE", 354, 338);
+  text("CLOTHES", 354, 338);
 }
 
 //closet screen

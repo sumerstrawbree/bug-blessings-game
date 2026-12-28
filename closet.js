@@ -4,7 +4,7 @@ const OUTFIT_NAMES = [
   "GODS GOAT SET"
 ];
 
-const OUTFIT_SCORES = [0, 120, 140];
+const OUTFIT_SCORES = [0, 120, 160];
 const CLOSET_SAVE_KEY = "blessUpGodOutfits3";
 
 const OUTFIT_FILES = [

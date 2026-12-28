@@ -2,6 +2,10 @@ const GAME_TITLE = "BLESS UP GOD";
 const STARTING_LIVES = 3;
 const HIGH_SCORE_KEY = "blessUpGodGameHighScore";
 
+const DISCOUNT_SCORE = 150;
+const DISCOUNT_CODE = "IWON";
+let discountEarned = false;
+
 const COLORS = {
   white: "#ffffff",
   black: "#000000",
@@ -2065,47 +2069,48 @@ function isHolyGhostCaught(holyGhost) {
 }
 
 //discount code badge
+function drawDiscountTicket(x, y, w, h) {
+  push();
 
-//function drawCouponBadge(x, y) {
-//  push();
-//
-//  stroke("#8C6B12");
-//  strokeWeight(3);
-//  fill("#FFD700");
-//  rect(x - 46, y - 18, 92, 36, 8);
-//
-//  noStroke();
-//  fill(COLORS.black);
-//  textFont("Arial");
-//  textStyle(BOLD);
-//  textSize(9);
-//  text("★ 20% CODE ★", x, y - 8);
-//  textSize(16);
-//  text(IWON, x, y + 7);
-//
-//  pop();
-//}
+  //ticket background
+  stroke(COLORS.red);
+  strokeWeight(2);
+  fill(COLORS.white);
+  rect(x - w / 2, y - h / 2, w, h, 8);
 
-//function updateAndDrawDiscount() {
-//  if (!discountEarned && score >= DISCOUNT_SCORE) {
-//    discountEarned = true;
-//    discountX = 200;
-//    discountY = -20;
-//    playMilestoneEffect();
-//  }
-//
-//  if (!discountEarned) {
-//    return;
-//  }
-//
-//  discountY = min(discountY + 3, 375);
-//
-//  if (discountY > 250) {
-//    discountX = lerp(discountX, 346, 0.12);
-//  }
-//
-//  drawCouponBadge(discountX, discountY);
-//}
+  //ticket perforation
+  drawingContext.setLineDash([3, 3]);
+  stroke(COLORS.red);
+  strokeWeight(1);
+  line(x - 12, y - h / 2 + 5, x - 12, y + h / 2 - 5);
+  drawingContext.setLineDash([]);
+
+  //discount text
+  noStroke();
+  fill(COLORS.red);
+  textFont("Arial");
+  textStyle(BOLD);
+  textAlign(CENTER, CENTER);
+  textSize(11);
+  text("20% OFF", x + 17, y - 7);
+
+  fill(COLORS.black);
+  textSize(13);
+  text(DISCOUNT_CODE, x + 17, y + 8);
+
+  pop();
+}
+
+//automatically award discount at 150 blessings
+function updateAndDrawDiscount() {
+  if (!discountEarned && score >= DISCOUNT_SCORE) {
+    discountEarned = true;
+  }
+
+  if (discountEarned) {
+    drawDiscountTicket(338, 112, 110, 42);
+  }
+}
 
 //main gameplay
 
@@ -2168,6 +2173,7 @@ function playGame() {
   drawFloatingMessages();
 
   drawGameplayHUD(true);
+  updateAndDrawDiscount();
 }
 
 //gameplay background
@@ -2420,6 +2426,24 @@ function drawGameOverScreen() {
   textSize(14);
   text(highScore, 200, 185);
 
+  if (discountEarned) {
+  drawDiscountTicket(320, 165, 90, 42);
+
+  fill(COLORS.black);
+  noStroke();
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(9);
+  text(
+    "Here's your discount code to use at",
+    200,
+    196
+  );
+
+  textSize(10);
+  text("www.blessupgod.com", 200, 207);
+}
+
   drawButton("TRY AGAIN", 105, 205, 190, 32);
   drawButton("CHANGE PLAYER", 85, 245, 230, 32, false);
 
@@ -2471,7 +2495,12 @@ function endGame(reason) {
   }
 
   gameOverReason = reason;
-  gameState = "gameover";
+
+if (score >= DISCOUNT_SCORE) {
+  discountEarned = true;
+}
+
+gameState = "gameover";
 
   gameOverStartedAt = millis();
 
@@ -2491,6 +2520,7 @@ function endGame(reason) {
 
 function beginGame() {
   score = 0;
+  discountEarned = false;
   lives = STARTING_LIVES;
 
   fallingNotes = [];

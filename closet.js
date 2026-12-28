@@ -1,7 +1,7 @@
 const OUTFIT_NAMES = [
   "SIGNATURE TEE",
-  "TRU SAINT SET",
-  "GODS GOAT SET"
+  "TRU SAINT HOODIE & SHORTS",
+  "GODS GOAT HOODIE & SHORTS"
 ];
 
 const OUTFIT_SCORES = [0, 120, 150];
@@ -30,7 +30,7 @@ let hasNewOutfit = false;
 let cartOutfits = [null, null];
 
 try {
-  const saved = JSON.parse(localStorage.getItem(CLOSET_SAVE_KEY));
+  const saved = JSON.parse(localStorage.getItem(CLO_SAVE_KEY));
 
   if (saved) {
     unlockedOutfits = saved.unlocked || [0];

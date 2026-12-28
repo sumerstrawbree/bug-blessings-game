@@ -339,7 +339,7 @@ function setup() {
 
   amplifyAudio(backgroundAudio, 0.5);
   amplifyAudio(holyGhostAudio, 4);
-  amplifyAudio(shoutTrackAudio, 0.35);
+  amplifyAudio(shoutTrackAudio, 0.5);
   amplifyAudio(hallelujahAudio, 1);
   amplifyAudio(blessedAudio, 1);
   amplifyAudio(superBlessedAudio, 1);

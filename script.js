@@ -1349,7 +1349,7 @@ function drawCharacterSelectScreen() {
     ceil((CHARACTER_SELECTION_DURATION - elapsed) / 1000)
   );
 
-  const cardXs = [35, 225];
+  const cardXs = [25, 235];
 
   for (let i = 0; i < 2; i++) {
     const selected = selectedCharacter === i;

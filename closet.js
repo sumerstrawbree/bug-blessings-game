@@ -86,7 +86,7 @@ function drawUnlockScreen() {
   textFont("Arial");
   textStyle(BOLD);
   textSize(20);
-  text("NEW CHARACTER UNLOCKED", 200, 85);
+  text("NEW CLOTHING UNLOCKED", 200, 85);
 
   fill(COLORS.black);
   textSize(14);

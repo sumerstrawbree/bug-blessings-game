@@ -1331,10 +1331,6 @@ function positionVisibleCharacters() {
 
 //change clothes button
 
-function drawChangeClothesButton() {
-  drawButton("CHANGE CLOTHES", 125, 365, 150, 30);
-}
-
 function openCharacterSelect() {
   gameState = "characterSelect";
   characterSelectionStartedAt = millis();
@@ -1391,8 +1387,6 @@ function drawCharacterSelectScreen() {
   text(secondsLeft, 200, 313);
 
   drawButton("NEXT", 115, 330, 170, 38);
-
-  drawChangeClothesButton();
   
   if (elapsed >= CHARACTER_SELECTION_DURATION) {
     openLevelSelect();

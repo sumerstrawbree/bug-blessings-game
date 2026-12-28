@@ -214,20 +214,21 @@ function drawCloset() {
   );
 
   //player selection buttons (between character box and equipped button)
+   //player selection buttons (between character box and equipped button)
   drawButton(
     "PLAYER 1",
-    5,
+    80,
     260,
-    140,
+    110,
     30,
     closetCharacter === 0
   );
 
   drawButton(
     "PLAYER 2",
-    255,
+    210,
     260,
-    140,
+    110,
     30,
     closetCharacter === 1
   );
@@ -262,14 +263,15 @@ function pressCloset(x, y) {
   const total = OUTFIT_NAMES.length;
 
   // Player selection buttons.
+    // Player selection buttons.
   if (y >= 260 && y <= 290) {
-    if (x >= 5 && x <= 145) {
+    if (x >= 80 && x <= 190) {
       closetCharacter = 0;
       closetOutfit = equippedOutfits[closetCharacter];
       return;
     }
 
-    if (x >= 255 && x <= 395) {
+    if (x >= 210 && x <= 320) {
       closetCharacter = 1;
       closetOutfit = equippedOutfits[closetCharacter];
       return;

@@ -2079,9 +2079,9 @@ function isHolyGhostCaught(holyGhost) {
 //  textFont("Arial");
 //  textStyle(BOLD);
 //  textSize(9);
-//  text("★ 10% CODE ★", x, y - 8);
+//  text("★ 20% CODE ★", x, y - 8);
 //  textSize(16);
-//  text(DISCOUNT_CODE, x, y + 7);
+//  text(IWON, x, y + 7);
 //
 //  pop();
 //}

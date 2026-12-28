@@ -1066,7 +1066,7 @@ function drawIconButton(symbol, x, y, size) {
     textSize(31);
     text("×", x + size / 2, y + size / 2 - 1);
 
-  } else if (symbol === "RESTART") {
+  } else if (symbol === "TRY AGAIN") {
     textFont("Arial");
     textStyle(BOLD);
     textSize(34);
@@ -2360,7 +2360,7 @@ function drawPauseScreen() {
   text("PAUSED", 200, 155);
 
   drawIconButton("X", 88, 215, 52);
-  drawIconButton("RESTART", 174, 215, 52);
+  drawIconButton("TRY AGAIN", 174, 215, 52);
   drawIconButton("PLAY", 260, 215, 52);
 }
 
@@ -2418,7 +2418,7 @@ function drawGameOverScreen() {
   textSize(14);
   text(highScore, 200, 185);
 
-  drawButton("RESTART", 105, 205, 190, 32);
+  drawButton("TRY AGAIN", 105, 205, 190, 32);
   drawButton("CHANGE PLAYER", 85, 245, 230, 32, false);
 
   /* NEXT LEVEL BUTTON - COMING SOON */

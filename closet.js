@@ -27,6 +27,7 @@ let closetOutfit = 0;
 let pendingUnlocks = [];
 let unlockScreenStartedAt = 0;
 let hasNewOutfit = false;
+let cartOutfits = [null, null];
 
 try {
   const saved = JSON.parse(localStorage.getItem(CLOSET_SAVE_KEY));
@@ -233,22 +234,36 @@ function drawCloset() {
     closetCharacter === 1
   );
 
-  //equip/unlock button
+   //equip/unlock button
   let label = "ADD TO CART";
+  let buttonRed = false;
 
   if (!unlocked) {
     label = OUTFIT_SCORES[closetOutfit] + " COINS TO UNLOCK";
   } else if (
-    equippedOutfits[closetCharacter] === closetOutfit
+    cartOutfits[closetCharacter] === closetOutfit
   ) {
     label = "IN CART";
+    buttonRed = true;
   }
 
-  drawButton(label, 90, 305, 220, 38);
+  if (buttonRed) {
+    fill(COLORS.red);
+  } else {
+    fill(COLORS.white);
+  }
 
-  // NEXT button replaces the old back button.
-  drawButton("NEXT", 115, 355, 170, 30);
-}
+  stroke(COLORS.black);
+  strokeWeight(2);
+  rect(90, 305, 220, 38, 10);
+
+  noStroke();
+  fill(buttonRed ? COLORS.white : COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(14);
+  textAlign(CENTER, CENTER);
+  text(label, 200, 324);
 
 //leave store
 
@@ -300,14 +315,13 @@ function pressCloset(x, y) {
     return;
   }
 
-  // Equip outfit.
+  // Add outfit to cart.
   if (
     x >= 90 && x <= 310 &&
     y >= 305 && y <= 343 &&
     unlockedOutfits.includes(closetOutfit)
   ) {
-    equippedOutfits[closetCharacter] = closetOutfit;
-    saveCloset();
+    cartOutfits[closetCharacter] = closetOutfit;
 
     return;
   }

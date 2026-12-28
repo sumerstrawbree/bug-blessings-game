@@ -2436,19 +2436,19 @@ function drawGameOverScreen() {
   textAlign(CENTER, CENTER);
 
   //discount code
-  textSize(19);
-  text("IWON", 270, 148);
+  //textSize(19);
+  //text("IWON", 270, 148);
 
   //discount message
   textSize(8);
   text(
-    "Here's your 20% OFF discount code to use at",
-    270,
-    169
+    "Use CODE: IWON for 20% OFF at www.BlessUpGod.com",
+    200,
+    187
   );
 
-  textSize(10);
-  text("www.blessupgod.com", 270, 182);
+  //textSize(10);
+  //text("www.blessupgod.com", 270, 182);
 
   pop();
 }

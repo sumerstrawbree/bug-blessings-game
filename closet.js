@@ -127,7 +127,7 @@ function drawHangerIcon() {
   if (hasNewOutfit) {
     noStroke();
     fill(COLORS.red);
-    circle(364, 275, 19);
+    circle(255, 273, 19);
 
     //white notification number
     fill(COLORS.white);
@@ -135,7 +135,7 @@ function drawHangerIcon() {
     textStyle(BOLD);
     textSize(12);
     textAlign(CENTER, CENTER);
-    text("1", 364, 275);
+    text("1", 255, 273);
   }
 
   //store label beneath the icon
@@ -216,7 +216,7 @@ function drawCloset() {
   //player selection buttons (between character box and equipped button)
   drawButton(
     "PLAYER 1",
-    50,
+    5,
     260,
     140,
     30,
@@ -225,7 +225,7 @@ function drawCloset() {
 
   drawButton(
     "PLAYER 2",
-    210,
+    255,
     260,
     140,
     30,
@@ -263,13 +263,13 @@ function pressCloset(x, y) {
 
   // Player selection buttons.
   if (y >= 260 && y <= 290) {
-    if (x >= 50 && x <= 190) {
+    if (x >= 5 && x <= 145) {
       closetCharacter = 0;
       closetOutfit = equippedOutfits[closetCharacter];
       return;
     }
 
-    if (x >= 210 && x <= 350) {
+    if (x >= 255 && x <= 395) {
       closetCharacter = 1;
       closetOutfit = equippedOutfits[closetCharacter];
       return;
@@ -348,7 +348,7 @@ const originalDrawCharacterSelectScreen =
 
 drawCharacterSelectScreen = function () {
   originalDrawCharacterSelectScreen();
-  drawHangerIcon();
+  drawChangeClothesButton();
 };
 
 //check for new outfit unlocks
@@ -396,8 +396,8 @@ handlePointerPress = function (x, y) {
   // CHOOSE PLAYER text and countdown.
   const opening =
     gameState === "characterSelect" &&
-    x >= 332 && x <= 376 &&
-    y >= 273 && y <= 317;
+    x >= 142.5 && x <= 257.5 &&
+    y >= 251 && y <= 295;
 
   if (
     !opening &&

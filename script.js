@@ -290,7 +290,7 @@ function loadPictures() {
   HomeFadeImage = loadPicture("assets/HomeFade.webp");
   AngelImage = loadPicture("assets/Angel.webp");
   LostAngelImage = loadPicture("assets/AngelLost.webp");
-  BoulderImage = loadPicture("assets/Boulder1.webp");
+  BoulderImage = loadPicture("assets/BlackShadowSpirit.webp");
   MoneyBagImage = loadPicture("assets/MoneyBag1.webp");
   HolyGhostImage = loadPicture("assets/HolyGhost.webp");
   ChoirBGImage = loadPicture("assets/Choir2.webp");
@@ -2465,7 +2465,7 @@ function drawGameOverScreen() {
   stroke(COLORS.black);
   strokeWeight(1.5);
   fill(COLORS.lightGray);
-  rect(105, 295, 190, 38, 12);
+  rect(105, 300, 190, 38, 12);
 
   noStroke();
   fill(COLORS.gray);

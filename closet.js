@@ -104,7 +104,7 @@ function drawUnlockScreen() {
   textSize(14);
   text(OUTFIT_NAMES[outfit], 200, 112);
 
-  showOutfit(0, outfit);
+  showOutfit(0, outfit, CLOSET_FILES); // player 1 uses the closet art
   showOutfit(1, outfit);
 
   drawCharacterImage(0, 125, 205, 150, 150);

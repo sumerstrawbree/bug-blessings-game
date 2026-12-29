@@ -1799,7 +1799,7 @@ function spawnBoulder() {
   fallingBoulders.push({
     x: random(40, width - 40),
     y: -75,
-    size: 75,
+    size: 50,
     speed: noteSpeed * random(0.9, 1.2)
   });
 }

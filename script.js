@@ -2440,11 +2440,11 @@ function drawGameOverScreen() {
   //text("IWON", 270, 148);
 
   //discount message
-  textSize(8);
+  textSize(9);
   text(
     "Use CODE: IWON for 20% OFF at www.BlessUpGod.com",
     200,
-    200
+    209
   );
 
   //textSize(10);
@@ -2453,8 +2453,8 @@ function drawGameOverScreen() {
   pop();
 }
 
-  drawButton("TRY AGAIN", 105, 215, 190, 32);
-  drawButton("CHANGE PLAYER", 85, 255, 230, 32, false);
+  drawButton("TRY AGAIN", 105, 220, 190, 32);
+  drawButton("CHANGE PLAYER", 85, 260, 230, 32, false);
 
   /* NEXT LEVEL BUTTON - COMING SOON */
 
@@ -2468,10 +2468,10 @@ function drawGameOverScreen() {
   textFont("Arial");
   textStyle(BOLD);
   textSize(13);
-  text("NEW LEVEL", 200, 308);
+  text("NEW LEVEL", 200, 313);
 
   textSize(10);
-  text("COMING SOON", 200, 323);
+  text("COMING SOON", 200, 328);
 
   //coin icon and swooping coins
 

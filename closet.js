@@ -29,8 +29,36 @@ let unlockScreenStartedAt = 0;
 let hasNewOutfit = false;
 let cartOutfits = [null, null];
 
+let closetCharacterElements = [null, null];
+
+function createClosetCharacterImages() {
+  for (let i = 0; i < 2; i++) {
+    if (!closetCharacterElements[i]) {
+      closetCharacterElements[i] = createImg(
+        OUTFIT_FILES[i][0],
+        ""
+      );
+
+      closetCharacterElements[i].hide();
+    }
+  }
+}
+
+function drawClosetCharacterImage(character, x, y, w, h) {
+  const img = closetCharacterElements[character];
+
+  if (!img) {
+    return;
+  }
+
+  push();
+  imageMode(CENTER);
+  image(img.elt, x, y, w, h);
+  pop();
+}
+
 try {
-  const saved = JSON.parse(localStorage.getItem(CLO_SAVE_KEY));
+  const saved = JSON.parse(localStorage.getItem(CLOSET_SAVE_KEY));
 
   if (saved) {
     unlockedOutfits = saved.unlocked || [0];
@@ -55,18 +83,14 @@ function saveCloset() {
 }
 
 function showOutfit(character, outfit) {
-  const img = characterElements[character];
+  createClosetCharacterImages();
+
+  const img = closetCharacterElements[character];
   const file = OUTFIT_FILES[character][outfit];
 
-  if (img && img.getAttribute("src") !== file) {
-    img.src = file;
+  if (img && img.elt.getAttribute("src") !== file) {
+    img.elt.src = file;
   }
-}
-
-function wearEquippedOutfits() {
-  equippedOutfits.forEach((outfit, index) => {
-    showOutfit(index, outfit);
-  });
 }
 
 //new character unlocked popup
@@ -96,8 +120,8 @@ function drawUnlockScreen() {
   showOutfit(0, outfit);
   showOutfit(1, outfit);
 
-  drawCharacterImage(0, 125, 205, 150, 150);
-  drawCharacterImage(1, 275, 205, 150, 150);
+  drawClosetCharacterImage(0, 125, 205, 150, 150);
+  drawClosetCharacterImage(1, 275, 205, 150, 150);
 
   drawButton("CONTINUE", 115, 298, 170, 36);
 }
@@ -183,7 +207,7 @@ function drawCloset() {
   if (unlocked) {
     showOutfit(closetCharacter, closetOutfit);
 
-    drawCharacterImage(
+    drawClosetCharacterImage(
       closetCharacter,
       200,
       155,
@@ -272,7 +296,6 @@ function drawCloset() {
 //leave store
 
 function leaveCloset() {
-  wearEquippedOutfits();
   openLevelSelect();
 }
 
@@ -345,7 +368,7 @@ const originalCreateCharacterImages = createCharacterImages;
 
 createCharacterImages = function () {
   originalCreateCharacterImages();
-  wearEquippedOutfits();
+  createClosetCharacterImages();
 };
 
 const originalDraw = draw;
@@ -457,10 +480,7 @@ handlePointerPress = function (x, y) {
     unlockScreenStartedAt = millis();
 
     if (!pendingUnlocks.length) {
-      wearEquippedOutfits();
-
       gameOverStartedAt = millis();
       gameState = "gameover";
     }
-  }
 };

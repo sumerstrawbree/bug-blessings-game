@@ -40,6 +40,7 @@ let MoneyBagImage;
 let HolyGhostImage;
 let GameplayBackgroundImage;
 let ChoirBGImage;
+let discountTicketImage;
 
 let characterElements = [];
 let noteImages = [];
@@ -294,6 +295,7 @@ function loadPictures() {
   HolyGhostImage = loadPicture("assets/HolyGhost.webp");
   ChoirBGImage = loadPicture("assets/Choir2.webp");
   GameplayBackgroundImage = loadPicture("assets/GodBG1.webp");
+  discountTicketImage = loadPicture("assets/DiscountTicket.webp");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadPicture(file));
@@ -2108,7 +2110,10 @@ function updateAndDrawDiscount() {
   }
 
   if (discountEarned) {
-    drawDiscountTicket(338, 112, 110, 42);
+    if (discountTicketImage && discountTicketImage.width > 0) {
+      imageMode(CENTER);
+      image(discountTicketImage, 338, 112, 55, 55);
+    }
   }
 }
 

@@ -391,7 +391,10 @@ const originalDrawCharacterSelectScreen =
 
 drawCharacterSelectScreen = function () {
   originalDrawCharacterSelectScreen();
-  drawHangerIcon();
+
+  if (gameState === "characterSelect") {
+    drawHangerIcon();
+  }
 };
 
 //check for new outfit unlocks
@@ -483,4 +486,5 @@ handlePointerPress = function (x, y) {
       gameOverStartedAt = millis();
       gameState = "gameover";
     }
+  }
 };

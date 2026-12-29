@@ -133,34 +133,34 @@ function drawHangerIcon() {
   stroke(COLORS.white);
   strokeWeight(2);
   fill(COLORS.black);
-  rect(178, 155, 44, 44, 10);
+  rect(285, 270, 38, 38, 9);
 
   //hanger
   noFill();
   stroke(COLORS.white);
   strokeWeight(2);
 
-  arc(200, 166, 9, 9, PI, TWO_PI + HALF_PI);
+  arc(304, 279, 7, 7, PI, TWO_PI + HALF_PI);
 
   //hanger shape
-  line(200, 171, 200, 175);
-  line(200, 175, 186, 188);
-  line(186, 188, 214, 188);
-  line(214, 188, 200, 175);
+  line(304, 283, 304, 286);
+  line(304, 286, 293, 299);
+  line(293, 299, 315, 299);
+  line(315, 299, 304, 286);
 
   //red notification circle
   if (hasNewOutfit) {
     noStroke();
     fill(COLORS.red);
-    circle(215, 155, 19);
+    circle(321, 270, 15);
 
     //white notification number
     fill(COLORS.white);
     textFont("Arial");
     textStyle(BOLD);
-    textSize(12);
+    textSize(10);
     textAlign(CENTER, CENTER);
-    text("1", 215, 155);
+    text("1", 321, 270);
   }
 
   //store label beneath the icon
@@ -169,11 +169,11 @@ function drawHangerIcon() {
   textFont("Arial");
   textStyle(BOLD);
   textAlign(CENTER, CENTER);
-  textSize(10);
-  text("CHANGE", 200, 208);
+  textSize(8);
+  text("CHANGE", 304, 310);
 
-  textSize(10);
-  text("CLOTHES", 200, 219);
+  textSize(8);
+  text("CLOTHES", 304, 319);
 }
 
 //closet screen
@@ -442,8 +442,8 @@ handlePointerPress = function (x, y) {
   // CHOOSE PLAYER text and countdown.
   const opening =
     gameState === "characterSelect" &&
-    x >= 178 && x <= 222 &&
-    y >= 155 && y <= 199;
+    x >= 285 && x <= 323 &&
+    y >= 270 && y <= 308;
 
   if (
     !opening &&

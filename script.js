@@ -238,7 +238,6 @@ const GET_READY_DURATION = 1000;
 const COUNTDOWN_DURATION = 3000;
 const GO_DURATION = 500;
 
-const HOLY_GHOST_WARNING_TIME = 2000;
 const HOLY_GHOST_FLASH_SPEED = 70;
 const SHOUT_TRACK_SECONDS = 7;
 const HOLY_GHOST_DURATION = SHOUT_TRACK_SECONDS * 1000;
@@ -1263,18 +1262,15 @@ function drawStartScreen() {
   drawButton("ENTER", 135, 330, 130, 38);
 }
 
-//holy ghost flash warning
+//holy ghost character flashing
 
 function shouldFlashHolyGhostCharacter() {
   if (!holyGhostActive) {
     return false;
   }
 
-  const timeLeft = holyGhostEndTime - millis();
-
   return (
-    timeLeft > 0 &&
-    timeLeft <= HOLY_GHOST_WARNING_TIME &&
+    millis() < holyGhostEndTime &&
     floor(millis() / HOLY_GHOST_FLASH_SPEED) % 2 === 0
   );
 }

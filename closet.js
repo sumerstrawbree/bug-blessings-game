@@ -29,36 +29,8 @@ let unlockScreenStartedAt = 0;
 let hasNewOutfit = false;
 let cartOutfits = [null, null];
 
-let closetCharacterElements = [null, null];
-
-function createClosetCharacterImages() {
-  for (let i = 0; i < 2; i++) {
-    if (!closetCharacterElements[i]) {
-      closetCharacterElements[i] = createImg(
-        OUTFIT_FILES[i][0],
-        ""
-      );
-
-      closetCharacterElements[i].hide();
-    }
-  }
-}
-
-function drawClosetCharacterImage(character, x, y, w, h) {
-  const img = closetCharacterElements[character];
-
-  if (!img) {
-    return;
-  }
-
-  push();
-  imageMode(CENTER);
-  image(img.elt, x, y, w, h);
-  pop();
-}
-
 try {
-  const saved = JSON.parse(localStorage.getItem(CLOSET_SAVE_KEY));
+  const saved = JSON.parse(localStorage.getItem(CLO_SAVE_KEY));
 
   if (saved) {
     unlockedOutfits = saved.unlocked || [0];
@@ -83,14 +55,18 @@ function saveCloset() {
 }
 
 function showOutfit(character, outfit) {
-  createClosetCharacterImages();
-
-  const img = closetCharacterElements[character];
+  const img = characterElements[character];
   const file = OUTFIT_FILES[character][outfit];
 
-  if (img && img.elt.getAttribute("src") !== file) {
-    img.elt.src = file;
+  if (img && img.getAttribute("src") !== file) {
+    img.src = file;
   }
+}
+
+function wearEquippedOutfits() {
+  equippedOutfits.forEach((outfit, index) => {
+    showOutfit(index, outfit);
+  });
 }
 
 //new character unlocked popup
@@ -120,8 +96,8 @@ function drawUnlockScreen() {
   showOutfit(0, outfit);
   showOutfit(1, outfit);
 
-  drawClosetCharacterImage(0, 125, 205, 150, 150);
-  drawClosetCharacterImage(1, 275, 205, 150, 150);
+  drawCharacterImage(0, 125, 205, 150, 150);
+  drawCharacterImage(1, 275, 205, 150, 150);
 
   drawButton("CONTINUE", 115, 298, 170, 36);
 }
@@ -133,34 +109,34 @@ function drawHangerIcon() {
   stroke(COLORS.white);
   strokeWeight(2);
   fill(COLORS.black);
-  rect(285, 270, 38, 38, 9);
+  rect(178, 155, 44, 44, 10);
 
   //hanger
   noFill();
   stroke(COLORS.white);
   strokeWeight(2);
 
-  arc(304, 279, 7, 7, PI, TWO_PI + HALF_PI);
+  arc(200, 166, 9, 9, PI, TWO_PI + HALF_PI);
 
   //hanger shape
-  line(304, 283, 304, 286);
-  line(304, 286, 293, 299);
-  line(293, 299, 315, 299);
-  line(315, 299, 304, 286);
+  line(200, 171, 200, 175);
+  line(200, 175, 186, 188);
+  line(186, 188, 214, 188);
+  line(214, 188, 200, 175);
 
   //red notification circle
   if (hasNewOutfit) {
     noStroke();
     fill(COLORS.red);
-    circle(321, 270, 15);
+    circle(215, 155, 19);
 
     //white notification number
     fill(COLORS.white);
     textFont("Arial");
     textStyle(BOLD);
-    textSize(10);
+    textSize(12);
     textAlign(CENTER, CENTER);
-    text("1", 321, 270);
+    text("1", 215, 155);
   }
 
   //store label beneath the icon
@@ -169,11 +145,11 @@ function drawHangerIcon() {
   textFont("Arial");
   textStyle(BOLD);
   textAlign(CENTER, CENTER);
-  textSize(8);
-  text("CHANGE", 304, 310);
+  textSize(10);
+  text("CHANGE", 200, 208);
 
-  textSize(8);
-  text("CLOTHES", 304, 319);
+  textSize(10);
+  text("CLOTHES", 200, 219);
 }
 
 //closet screen
@@ -207,7 +183,7 @@ function drawCloset() {
   if (unlocked) {
     showOutfit(closetCharacter, closetOutfit);
 
-    drawClosetCharacterImage(
+    drawCharacterImage(
       closetCharacter,
       200,
       155,
@@ -296,6 +272,7 @@ function drawCloset() {
 //leave store
 
 function leaveCloset() {
+  wearEquippedOutfits();
   openLevelSelect();
 }
 
@@ -368,7 +345,7 @@ const originalCreateCharacterImages = createCharacterImages;
 
 createCharacterImages = function () {
   originalCreateCharacterImages();
-  createClosetCharacterImages();
+  wearEquippedOutfits();
 };
 
 const originalDraw = draw;
@@ -391,10 +368,7 @@ const originalDrawCharacterSelectScreen =
 
 drawCharacterSelectScreen = function () {
   originalDrawCharacterSelectScreen();
-
-  if (gameState === "characterSelect") {
-    drawHangerIcon();
-  }
+  drawHangerIcon();
 };
 
 //check for new outfit unlocks
@@ -442,8 +416,8 @@ handlePointerPress = function (x, y) {
   // CHOOSE PLAYER text and countdown.
   const opening =
     gameState === "characterSelect" &&
-    x >= 285 && x <= 323 &&
-    y >= 270 && y <= 308;
+    x >= 178 && x <= 222 &&
+    y >= 155 && y <= 199;
 
   if (
     !opening &&
@@ -483,6 +457,8 @@ handlePointerPress = function (x, y) {
     unlockScreenStartedAt = millis();
 
     if (!pendingUnlocks.length) {
+      wearEquippedOutfits();
+
       gameOverStartedAt = millis();
       gameState = "gameover";
     }

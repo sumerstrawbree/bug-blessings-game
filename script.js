@@ -2111,7 +2111,7 @@ function updateAndDrawDiscount() {
 
   if (discountEarned) {
     if (discountTicketImage && discountTicketImage.width > 0) {
-      drawPicture(discountTicketImage, 338, 112, 55, 55);
+      drawPicture(discountTicketImage, 350, 112, 65, 65);
     }
   }
 }
@@ -2471,11 +2471,11 @@ function drawGameOverScreen() {
   fill(COLORS.gray);
   textFont("Arial");
   textStyle(BOLD);
-  textSize(13);
-  text("NEW LEVEL", 200, 313);
+  textSize(14);
+  text("NEW LEVEL", 200, 307);
 
   textSize(10);
-  text("COMING SOON", 200, 328);
+  text("COMING SOON", 200, 321);
 
   //coin icon and swooping coins
 

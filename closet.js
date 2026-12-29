@@ -187,3 +187,296 @@ function drawCloset() {
   rect(100, 75, 200, 175, 18);
 
   //previous and next outfit arrows
+  drawButton("<", 45, 145, 40, 40, false);
+  drawButton(">", 315, 145, 40, 40, false);
+
+  //character or locked outfit
+  if (unlocked) {
+    showOutfit(closetCharacter, closetOutfit, CLOSET_FILES);
+
+    drawCharacterImage(
+      closetCharacter,
+      200,
+      155,
+      145,
+      145
+    );
+  } else {
+    noStroke();
+    fill(COLORS.white);
+    textFont("Arial");
+    textStyle(BOLD);
+    textSize(90);
+    text("?", 200, 160);
+  }
+
+  //outfit name
+  noStroke();
+  fill(unlocked ? COLORS.black : COLORS.white);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(12);
+
+  text(
+    unlocked
+      ? OUTFIT_NAMES[closetOutfit]
+      : "MYSTERY OUTFIT",
+    200,
+    235
+  );
+
+  //player selection buttons (between character box and equipped button)
+  drawButton(
+    "PLAYER 1",
+    80,
+    260,
+    110,
+    30,
+    closetCharacter === 0
+  );
+
+  drawButton(
+    "PLAYER 2",
+    210,
+    260,
+    110,
+    30,
+    closetCharacter === 1
+  );
+
+  //equip/unlock button
+  let label = "ADD TO CART";
+  let buttonRed = false;
+
+  if (!unlocked) {
+    label = OUTFIT_SCORES[closetOutfit] + " COINS TO UNLOCK";
+  } else if (
+    cartOutfits[closetCharacter] === closetOutfit
+  ) {
+    label = "IN CART";
+    buttonRed = true;
+  }
+
+  if (buttonRed) {
+    fill(COLORS.red);
+  } else {
+    fill(COLORS.white);
+  }
+
+  stroke(COLORS.black);
+  strokeWeight(2);
+  rect(90, 305, 220, 38, 10);
+
+  noStroke();
+  fill(buttonRed ? COLORS.white : COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(14);
+  textAlign(CENTER, CENTER);
+  text(label, 200, 324);
+
+  // NEXT button replaces the old back button.
+  drawButton("NEXT", 115, 355, 170, 30);
+}
+
+//leave store
+
+function leaveCloset() {
+  wearEquippedOutfits();
+  openLevelSelect();
+}
+
+//store touch and mouse controls
+
+function pressCloset(x, y) {
+  const total = OUTFIT_NAMES.length;
+
+  // Player selection buttons.
+  if (y >= 260 && y <= 290) {
+    if (x >= 80 && x <= 190) {
+      closetCharacter = 0;
+      closetOutfit = equippedOutfits[closetCharacter];
+      return;
+    }
+
+    if (x >= 210 && x <= 320) {
+      closetCharacter = 1;
+      closetOutfit = equippedOutfits[closetCharacter];
+      return;
+    }
+  }
+
+  // Previous outfit.
+  if (
+    y >= 145 && y <= 185 &&
+    x >= 45 && x <= 85
+  ) {
+    closetOutfit =
+      (closetOutfit + total - 1) % total;
+
+    return;
+  }
+
+  // Next outfit.
+  if (
+    y >= 145 && y <= 185 &&
+    x >= 315 && x <= 355
+  ) {
+    closetOutfit =
+      (closetOutfit + 1) % total;
+
+    return;
+  }
+
+  // Add outfit to cart.
+  if (
+    x >= 90 && x <= 310 &&
+    y >= 305 && y <= 343 &&
+    unlockedOutfits.includes(closetOutfit)
+  ) {
+    cartOutfits[closetCharacter] = closetOutfit;
+
+    // Wear the chosen outfit in the game too.
+    equippedOutfits[closetCharacter] = closetOutfit;
+    saveCloset();
+
+    return;
+  }
+
+  // NEXT button.
+  if (
+    x >= 115 && x <= 285 &&
+    y >= 355 && y <= 385
+  ) {
+    leaveCloset();
+  }
+}
+
+//connect the closet to the game
+
+const originalCreateCharacterImages = createCharacterImages;
+
+createCharacterImages = function () {
+  originalCreateCharacterImages();
+  wearEquippedOutfits();
+};
+
+const originalDraw = draw;
+
+draw = function () {
+  originalDraw();
+
+  if (gameState === "closet") {
+    drawCloset();
+
+  } else if (gameState === "unlocked") {
+    drawUnlockScreen();
+  }
+};
+
+//add store icon to character selection
+
+const originalDrawCharacterSelectScreen =
+  drawCharacterSelectScreen;
+
+drawCharacterSelectScreen = function () {
+  originalDrawCharacterSelectScreen();
+  drawHangerIcon();
+};
+
+//check for new outfit unlocks
+
+const originalEndGame = endGame;
+
+endGame = function (reason) {
+  const wasPlaying = gameState === "playing";
+
+  originalEndGame(reason);
+
+  if (!wasPlaying) {
+    return;
+  }
+
+  OUTFIT_SCORES.forEach((needed, outfit) => {
+    if (
+      score >= needed &&
+      !unlockedOutfits.includes(outfit)
+    ) {
+      unlockedOutfits.push(outfit);
+      pendingUnlocks.push(outfit);
+    }
+  });
+
+  if (pendingUnlocks.length) {
+    hasNewOutfit = true;
+    saveCloset();
+
+    //let the unlock sound play instead of the game over voice
+    gameOverAudio.pause();
+    playMilestoneEffect();
+
+    unlockScreenStartedAt = millis();
+    gameState = "unlocked";
+  }
+};
+
+//store icon and screen input
+
+const originalHandlePointerPress = handlePointerPress;
+
+handlePointerPress = function (x, y) {
+  // Store icon is now on the right side of the
+  // CHOOSE PLAYER text and countdown.
+  const opening =
+    gameState === "characterSelect" &&
+    x >= 178 && x <= 222 &&
+    y >= 155 && y <= 199;
+
+  if (
+    !opening &&
+    gameState !== "closet" &&
+    gameState !== "unlocked"
+  ) {
+    originalHandlePointerPress(x, y);
+    return;
+  }
+
+  const pressDelay =
+    typeof PRESS_DELAY === "number" ? PRESS_DELAY : 100;
+
+  if (millis() - lastPointerActionTime < pressDelay) {
+    return;
+  }
+
+  lastPointerActionTime = millis();
+
+  if (opening) {
+    gameState = "closet";
+
+    closetCharacter = selectedCharacter;
+    closetOutfit = equippedOutfits[closetCharacter];
+
+    // Clear the new outfit notification when the store opens.
+    hasNewOutfit = false;
+    saveCloset();
+
+  } else if (gameState === "closet") {
+    pressCloset(x, y);
+
+  } else if (
+    gameState === "unlocked" &&
+    millis() - unlockScreenStartedAt > 800 &&
+    x >= 115 && x <= 285 &&
+    y >= 298 && y <= 334
+  ) {
+    pendingUnlocks.shift();
+    unlockScreenStartedAt = millis();
+
+    if (!pendingUnlocks.length) {
+      wearEquippedOutfits();
+
+      gameOverStartedAt = millis();
+      gameState = "gameover";
+    }
+  }
+};

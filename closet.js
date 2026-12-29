@@ -9,9 +9,9 @@ const CLOSET_SAVE_KEY = "blessUpGodOutfits3";
 
 const OUTFIT_FILES = [
   [ //player 1
-    "assets/Organ.webp",
-    "assets/TSOrgan.webp",
-    "assets/GoatOrgan.webp"
+    "assets/SIGNATUREFIT.webp",
+    "assets/TSFIT.webp",
+    "assets/GODSGOATFIT.webp"
   ],
   [ //player 2
     "assets/Tambourine.webp",

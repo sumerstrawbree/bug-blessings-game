@@ -2107,7 +2107,7 @@ function updateAndDrawDiscount() {
 
   if (discountEarned) {
     if (discountTicketImage && discountTicketImage.width > 0) {
-      drawPicture(discountTicketImage, 350, 112, 65, 65);
+      drawPicture(discountTicketImage, 345, 135, 65, 65);
     }
   }
 }

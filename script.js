@@ -2472,10 +2472,10 @@ function drawGameOverScreen() {
   textFont("Arial");
   textStyle(BOLD);
   textSize(14);
-  text("NEW LEVEL", 200, 307);
+  text("NEW LEVEL", 200, 309);
 
   textSize(10);
-  text("COMING SOON", 200, 321);
+  text("COMING SOON", 200, 322);
 
   //coin icon and swooping coins
 

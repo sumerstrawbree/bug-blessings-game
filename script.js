@@ -294,7 +294,7 @@ function loadPictures() {
   HolyGhostImage = loadPicture("assets/HolyGhost.webp");
   ChoirBGImage = loadPicture("assets/Choir2.webp");
   GameplayBackgroundImage = loadPicture("assets/GodBG1.webp");
-  discountTicketImage = loadPicture("assets/DiscountTicket.webp");
+  //discountTicketImage = loadPicture("assets/DiscountTicket.webp");
 
   noteFiles.forEach((file) => {
     noteImages.push(loadPicture(file));
@@ -2100,17 +2100,17 @@ function drawDiscountTicket(x, y, w, h) {
 }
 
 //automatically award discount at 150 blessings
-function updateAndDrawDiscount() {
-  if (!discountEarned && score >= DISCOUNT_SCORE) {
-    discountEarned = true;
-  }
+//function updateAndDrawDiscount() {
+  //if (!discountEarned && score >= DISCOUNT_SCORE) {
+    //discountEarned = true;
+  //}
 
-  if (discountEarned) {
-    if (discountTicketImage && discountTicketImage.width > 0) {
-      drawPicture(discountTicketImage, 340, 115, 100, 100);
-    }
-  }
-}
+  //if (discountEarned) {
+    //if (discountTicketImage && discountTicketImage.width > 0) {
+      //drawPicture(discountTicketImage, 340, 115, 100, 100);
+    //}
+  //}
+//}
 
 //main gameplay
 
@@ -2173,7 +2173,7 @@ function playGame() {
   drawFloatingMessages();
 
   drawGameplayHUD(true);
-  updateAndDrawDiscount();
+  //updateAndDrawDiscount();
 }
 
 //gameplay background

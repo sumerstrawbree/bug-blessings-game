@@ -2381,7 +2381,7 @@ function drawGameOverScreen() {
   fill(0, 0, 0, 100);
   rect(0, 0, width, height);
 
-  drawPanel(35, 45, 330, 290);
+  drawPanel(35, 45, 330, 310);
 
   textFont("Arial");
   textStyle(BOLD);
@@ -2453,25 +2453,25 @@ function drawGameOverScreen() {
   pop();
 }
 
-  drawButton("TRY AGAIN", 105, 205, 190, 32);
-  drawButton("CHANGE PLAYER", 85, 245, 230, 32, false);
+  drawButton("TRY AGAIN", 105, 215, 190, 32);
+  drawButton("CHANGE PLAYER", 85, 255, 230, 32, false);
 
   /* NEXT LEVEL BUTTON - COMING SOON */
 
   stroke(COLORS.black);
   strokeWeight(1.5);
   fill(COLORS.lightGray);
-  rect(105, 285, 190, 38, 12);
+  rect(105, 295, 190, 38, 12);
 
   noStroke();
   fill(COLORS.gray);
   textFont("Arial");
   textStyle(BOLD);
   textSize(13);
-  text("NEW LEVEL", 200, 298);
+  text("NEW LEVEL", 200, 308);
 
   textSize(10);
-  text("COMING SOON", 200, 313);
+  text("COMING SOON", 200, 323);
 
   //coin icon and swooping coins
 
@@ -2750,10 +2750,10 @@ function handlePointerPress(x, y) {
   //game over screen
 
   else if (gameState === "gameover") {
-    if (x > 105 && x < 295 && y > 200 && y < 240) {
+    if (x > 105 && x < 295 && y > 210 && y < 250) {
       restartGame();
 
-    } else if (x > 85 && x < 315 && y > 243 && y < 280) {
+    } else if (x > 85 && x < 315 && y > 253 && y < 290) {
       openCharacterSelect();
     }
 

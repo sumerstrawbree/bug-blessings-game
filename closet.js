@@ -121,6 +121,7 @@ function drawHangerIcon() {
   strokeWeight(2);
   fill(COLORS.black);
   rect(178, 155, 44, 44, 10);
+  addClickArea(178, 155, 44, 44);
 
   //hanger
   noFill();
@@ -266,6 +267,10 @@ function drawCloset() {
   stroke(COLORS.black);
   strokeWeight(2);
   rect(90, 305, 220, 38, 10);
+
+  if (unlocked) {
+    addClickArea(90, 305, 220, 38);
+  }
 
   noStroke();
   fill(buttonRed ? COLORS.white : COLORS.black);

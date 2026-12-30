@@ -792,9 +792,30 @@ function playRockSound() {
   playOneShot(rockAudio);
 }
 
+//hand pointer over buttons
+//each button adds its area when it is drawn
+
+let clickAreas = [];
+
+function addClickArea(x, y, w, h) {
+  clickAreas.push({ x, y, w, h });
+}
+
+function updatePointer() {
+  const overButton = clickAreas.some(
+    (area) =>
+      mouseX >= area.x && mouseX <= area.x + area.w &&
+      mouseY >= area.y && mouseY <= area.y + area.h
+  );
+
+  gameCanvas.elt.style.cursor = overButton ? "pointer" : "default";
+  clickAreas = [];
+}
+
 //main draw loop
 
 function draw() {
+  updatePointer();
   syncCharacterVisibility();
   positionVisibleCharacters();
   syncBackgroundAudio();
@@ -1038,6 +1059,8 @@ function drawButton(
   h,
   primary = true
 ) {
+  addClickArea(x, y, w, h);
+
   stroke(COLORS.black);
   strokeWeight(1.5);
 
@@ -1056,6 +1079,8 @@ function drawButton(
 //icon buttons
 
 function drawIconButton(symbol, x, y, size) {
+  addClickArea(x, y, size, size);
+
   stroke(COLORS.black);
   strokeWeight(1.5);
   fill(COLORS.black);
@@ -1095,6 +1120,8 @@ function drawIconButton(symbol, x, y, size) {
 //top-right pause icon
 
 function drawPauseIcon() {
+  addClickArea(352, 5, 40, 38);
+
   noStroke();
   fill(COLORS.black);
   rect(352, 5, 40, 38, 10);
@@ -1146,6 +1173,8 @@ function drawHeader(subtitle) {
 //back button
 
 function drawBackButton() {
+  addClickArea(15, 355, 38, 30);
+
   noStroke();
   fill(COLORS.red);
   rect(15, 355, 38, 30, 5);
@@ -1360,6 +1389,7 @@ function drawCharacterSelectScreen() {
     strokeWeight(selected ? 4 : 2);
     fill(selected ? COLORS.paleRed : COLORS.white);
     rect(cardXs[i], 95, 140, 165, 18);
+    addClickArea(i === 0 ? 45 : 235, 95, 120, 165);
 
     drawCardMusicNotes(i, cardXs[i]);
 
@@ -1499,6 +1529,10 @@ function drawLevelSelectScreen() {
 
     rect(75, level.y, 250, 48, 24);
 
+    if (level.available) {
+      addClickArea(75, level.y, 250, 48);
+    }
+
     noStroke();
 
     fill(
@@ -1577,6 +1611,7 @@ function drawDifficultyScreen() {
     strokeWeight(1);
     fill(selected ? COLORS.red : COLORS.white);
     rect(75, choice.y, 250, 48, 24);
+    addClickArea(75, choice.y, 250, 48);
 
     noStroke();
     fill(selected ? COLORS.white : COLORS.black);
@@ -2852,8 +2887,11 @@ function touchMoved() {
   }
 }
 
-function touchEnded() {
-  lastTouchTime = millis();
+function touchEnded(event) {
+  //p5 also calls this when a mouse button is released
+  if (event.type.startsWith("touch")) {
+    lastTouchTime = millis();
+  }
 
   if (!touches.length) {
     touchTargetX = null;

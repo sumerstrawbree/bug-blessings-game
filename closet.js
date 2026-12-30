@@ -121,7 +121,7 @@ function drawHangerIcon() {
   strokeWeight(2);
   fill(COLORS.black);
   rect(178, 155, 44, 44, 10);
-  addClickArea(178, 155, 44, 44);
+  addClickArea(170, 145, 60, 80);
 
   //hanger
   noFill();
@@ -434,8 +434,8 @@ handlePointerPress = function (x, y) {
   // CHOOSE PLAYER text and countdown.
   const opening =
     gameState === "characterSelect" &&
-    x >= 178 && x <= 222 &&
-    y >= 155 && y <= 199;
+    x >= 170 && x <= 230 &&
+    y >= 145 && y <= 225;
 
   if (
     !opening &&

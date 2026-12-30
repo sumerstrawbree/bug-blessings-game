@@ -801,11 +801,20 @@ function addClickArea(x, y, w, h) {
   clickAreas.push({ x, y, w, h });
 }
 
+//p5 measures from outside the game's border, so take the border off
+function borderOffset() {
+  const canvas = gameCanvas.elt;
+  return canvas.clientLeft * width / canvas.clientWidth;
+}
+
 function updatePointer() {
+  const x = mouseX - borderOffset();
+  const y = mouseY - borderOffset();
+
   const overButton = clickAreas.some(
     (area) =>
-      mouseX >= area.x && mouseX <= area.x + area.w &&
-      mouseY >= area.y && mouseY <= area.y + area.h
+      x >= area.x && x <= area.x + area.w &&
+      y >= area.y && y <= area.y + area.h
   );
 
   gameCanvas.elt.style.cursor = overButton ? "pointer" : "default";
@@ -1389,7 +1398,7 @@ function drawCharacterSelectScreen() {
     strokeWeight(selected ? 4 : 2);
     fill(selected ? COLORS.paleRed : COLORS.white);
     rect(cardXs[i], 95, 140, 165, 18);
-    addClickArea(i === 0 ? 45 : 235, 95, 120, 165);
+    addClickArea(cardXs[i], 95, 140, 165);
 
     drawCardMusicNotes(i, cardXs[i]);
 
@@ -2690,24 +2699,12 @@ function handlePointerPress(x, y) {
   //character selection
 
   else if (gameState === "characterSelect") {
-
-    //open closet
-    if (
-      x >= 125 && x <= 275 &&
-      y >= 365 && y <= 395
-    ) {
-      if (typeof openCloset === "function") {
-        openCloset();
-      }
-      return;
-    }
-    
-    if (y > 95 && y < 260) {
-      if (x > 45 && x < 185) {
+    if (y >= 95 && y <= 260) {
+      if (x >= 25 && x <= 165) {
         selectedCharacter = 0;
       }
 
-      if (x > 215 && x < 355) {
+      if (x >= 235 && x <= 375) {
         selectedCharacter = 1;
       }
     }
@@ -2785,10 +2782,10 @@ function handlePointerPress(x, y) {
   //game over screen
 
   else if (gameState === "gameover") {
-    if (x > 105 && x < 295 && y > 210 && y < 250) {
+    if (x > 105 && x < 295 && y >= 217 && y <= 255) {
       restartGame();
 
-    } else if (x > 85 && x < 315 && y > 253 && y < 290) {
+    } else if (x > 85 && x < 315 && y >= 257 && y <= 295) {
       openCharacterSelect();
     }
 
@@ -2851,7 +2848,7 @@ function mousePressed() {
     return false;
   }
 
-  handlePointerPress(mouseX, mouseY);
+  handlePointerPress(mouseX - borderOffset(), mouseY - borderOffset());
   syncBackgroundAudio();
 
   return false;
@@ -2868,7 +2865,10 @@ function touchStarted() {
   }
 
   if (touches.length) {
-    handlePointerPress(touches[0].x, touches[0].y);
+    handlePointerPress(
+      touches[0].x - borderOffset(),
+      touches[0].y - borderOffset()
+    );
 
     if (gameState === "playing" || gameState === "preparation") {
       touchTargetX = touches[0].x;

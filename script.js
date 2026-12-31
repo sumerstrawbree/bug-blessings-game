@@ -2484,15 +2484,15 @@ function drawGameOverScreen() {
   //text("IWON", 270, 148);
 
   //discount message
-  textSize(11);
+  textSize(12);
   text(
-    "Use CODE: IWON for 20% OFF at www.BlessUpGod.com",
+    "Use CODE: IWON for 20% OFF",
     200,
     209
   );
 
-  //textSize(10);
-  //text("www.blessupgod.com", 270, 182);
+  textSize(12);
+  text("at www.BlessUpGod.com", 200, 212);
 
   pop();
 }

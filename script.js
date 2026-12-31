@@ -2484,11 +2484,11 @@ function drawGameOverScreen() {
   //text("IWON", 270, 148);
 
   //discount message
-  textSize(12);
+  textSize(13);
   text(
     "Use CODE: IWON for 20% OFF",
     200,
-    203
+    201
   );
 
   textSize(12);

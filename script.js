@@ -2450,8 +2450,8 @@ function drawGameOverScreen() {
 
   noStroke();
   fill(COLORS.black);
-  textSize(22);
-
+  textSize(15);
+  textFont("Press Start 2P");
   text(gameOverReason === "time" ? "YOU'RE AN OVERCOMER!" : "GAME OVER", 200, 75);
 
   textSize(14);

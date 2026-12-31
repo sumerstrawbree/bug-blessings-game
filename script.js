@@ -2484,6 +2484,8 @@ function drawGameOverScreen() {
   //text("IWON", 270, 148);
 
   //discount message
+  textFont("Arial Black");
+  textStyle(BOLD);
   textSize(13);
   text(
     "Use CODE: IWON for 20% OFF",
@@ -2491,6 +2493,8 @@ function drawGameOverScreen() {
     201
   );
 
+  textFont("Arial");
+  textStyle(NORMAL);
   textSize(12);
   text("at www.BlessUpGod.com", 200, 212);
 

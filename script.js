@@ -2486,7 +2486,7 @@ function drawGameOverScreen() {
   //discount message
   textFont("Arial Black");
   textStyle(BOLD);
-  textSize(13);
+  textSize(12);
   text(
     "Use CODE: IWON for 20% OFF",
     200,

@@ -1,8 +1,7 @@
-//falling down after a black spirit hit
+//falling down after hitting a black spirit
 
-const FALL_DURATION = 2000;
+const FALL_DURATION = 1700;
 
-//order: BUG (signature), TS (Tru Saint), Gods Goat
 const FALL_FILES = [
   [ //player 1
     "assets/BUGOrganFall.webp",
@@ -128,4 +127,24 @@ const fallOriginalEnd = endGame;
 endGame = function (reason) {
   getUp();
   fallOriginalEnd(reason);
+};
+
+//make the fall animations a little larger
+
+const FALL_SCALE = 1.2;
+
+const fallOriginalDrawPlayer = drawPlayer;
+drawPlayer = function () {
+  if (!playerFallen) {
+    fallOriginalDrawPlayer();
+    return;
+  }
+
+  drawCharacterImage(
+    selectedCharacter,
+    player.x,
+    player.y - 50 * (FALL_SCALE - 1),
+    player.width * FALL_SCALE,
+    player.height * FALL_SCALE
+  );
 };

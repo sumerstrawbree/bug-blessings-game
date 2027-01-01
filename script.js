@@ -245,6 +245,25 @@ const HOLY_GHOST_DURATION = SHOUT_TRACK_SECONDS * 1000;
 let holyGhostActive = false;
 let holyGhostEndTime = 0;
 
+//player fall animation
+const PLAYER_FALL_DURATION = 2000;
+
+const PLAYER_FALL_FILES = [
+  [
+    "assets/BUGOrganFall.webp",
+    "assets/TSOrganFall.webp",
+    "assets/GodsGoatOrganFall.webp"
+  ],
+  [
+    "assets/BUGTambourineFall.webp",
+    "assets/TSTambourineFall.webp",
+    "assets/GodsGoatTambourineFall.webp"
+  ]
+];
+
+let playerFallen = false;
+let playerFallEndTime = 0;
+
 let pausedFromPreparation = false;
 
 let movingLeft = false;
@@ -479,511 +498,12 @@ function setupAudio() {
 function unlockAudio() {
   if (audioUnlocked || audioUnlocking) {
     return;
-  }
-
-  audioUnlocking = true;
-
-  const sounds = [
-    effectAudio,
-    coinAudio,
-    rockAudio,
-    choosePlayerAudio,
-    chooseDifficultyAudio,
-    gameOverAudio,
-    hallelujahAudio,
-    holyGhostAudio,
-    shoutTrackAudio,
-    blessedAudio,
-    superBlessedAudio,
-    ultraBlessedAudio,
-    //overcomerAudio
-  ];
-
-  Promise.all(
-    sounds.map((audio) => unlockSoundEffect(audio))
-  )
-    .then((results) => {
-      audioUnlocked = results.every(
-        (result) => result === true
-      );
-
-      audioUnlocking = false;
-    })
-    .catch(() => {
-      audioUnlocking = false;
-    });
-}
-
-function unlockSoundEffect(audio) {
-  return new Promise((resolve) => {
-    //never interrupt a sound that is ready or already playing
-    if (!audio || unlockedSounds.has(audio) || !audio.paused) {
-      resolve(true);
-      return;
-    }
-
-    soundsBeingUnlocked.add(audio);
-
-    const originalMuted = audio.muted;
-    audio.muted = true;
-
-    try {
-      audio.currentTime = 0;
-    } catch (error) {
-      // Audio may not have loaded yet.
-    }
-
-    let playPromise;
-
-    try {
-      playPromise = audio.play();
-    } catch (error) {
-      soundsBeingUnlocked.delete(audio);
-      audio.muted = originalMuted;
-      resolve(false);
-      return;
-    }
-
-    if (playPromise !== undefined) {
-      playPromise
-        .then(() => {
-          unlockedSounds.add(audio);
-
-          //the game started this sound for real, so let it play
-          if (!soundsBeingUnlocked.delete(audio)) {
-            resolve(true);
-            return;
-          }
-
-          audio.pause();
-
-          try {
-            audio.currentTime = 0;
-          } catch (error) {
-            // Audio may not have loaded yet.
-          }
-
-          audio.muted = originalMuted;
-          resolve(true);
-        })
-        .catch(() => {
-          soundsBeingUnlocked.delete(audio);
-          audio.muted = originalMuted;
-          resolve(false);
-        });
-    } else {
-      soundsBeingUnlocked.delete(audio);
-      unlockedSounds.add(audio);
-      audio.pause();
-      audio.muted = originalMuted;
-      resolve(true);
-    }
-  });
-}
-
-//background audio control
-
-//the intro music plays from the home screen through choose difficulty
-
-const INTRO_MUSIC_SCREENS = [
-  "start",
-  "characterSelect",
-  "closet",
-  "levelSelect",
-  "difficultySelect"
-];
-
-function getAudioForGameState() {
-  if (INTRO_MUSIC_SCREENS.includes(gameState)) {
-    return {
-      key: "home",
-      file: AUDIO_FILES.home
-    };
-  }
-
-  if (
-    gameState === "playing" ||
-    gameState === "paused"
-  ) {
-    return {
-      key: "gameplay",
-      file: AUDIO_FILES.gameplay
-    };
-  }
-
-  return null;
-}
-
-function syncBackgroundAudio() {
-  if (!backgroundAudio) {
-    return;
-  }
-
-  if (gameState === "paused") {
-    shoutTrackAudio.pause();
-
-    if (!backgroundAudio.paused) {
-      backgroundAudio.pause();
-      backgroundAudioPaused = true;
-    }
-
-    return;
-  }
-
-  const desiredAudio = getAudioForGameState();
-
-  if (!desiredAudio) {
-    if (currentAudioKey !== null) {
-      backgroundAudio.pause();
-
-      try {
-        backgroundAudio.currentTime = 0;
-      } catch (error) {
-        // Audio may not have loaded yet.
-      }
-
-      currentAudioKey = null;
-      backgroundAudioPaused = false;
-    }
-
-    return;
-  }
-
-  if (currentAudioKey !== desiredAudio.key) {
-    backgroundAudio.pause();
-
-    backgroundAudio.src = desiredAudio.file;
-    backgroundAudio.loop = true;
-
-    try {
-      backgroundAudio.currentTime = 0;
-    } catch (error) {
-    }
-
-    currentAudioKey = desiredAudio.key;
-    backgroundAudioPaused = false;
-  }
-
-  if (updateShoutTrack()) {
-    return;
-  }
-
-  if (
-    backgroundAudio.paused ||
-    backgroundAudioPaused
-  ) {
-    const playPromise = backgroundAudio.play();
-
-    backgroundAudioPaused = false;
-
-    if (playPromise !== undefined) {
-      playPromise.catch((error) => {
-        console.log(
-          "Background audio is waiting for user interaction.",
-          error
-        );
-      });
-    }
-  }
-}
-
-function playOneShot(audio, volume = null) {
-  if (!audio) {
-    return;
-  }
-
-  if (soundsBeingUnlocked.delete(audio)) {
-    audio.muted = false;
-  }
-
-  audio.pause();
-
-  try {
-    audio.currentTime = 0;
-  } catch (error) {
-  }
-
-  if (volume !== null) {
-    audio.volume = volume;
-  }
-
-  try {
-    const playPromise = audio.play();
-
-    if (playPromise !== undefined) {
-      playPromise.catch((error) => {
-        if (error.name === "NotAllowedError") {
-          blockedSound = audio;
-        }
-
-        console.log("Sound could not play.", error);
-      });
-    }
-  } catch (error) {
-    console.log("Sound could not play.", error);
-  }
-}
-
-//shout track: replaces the gameplay music after a Holy Ghost catch
-
-function startShoutTrack() {
-  stopShoutTrack();
-  shoutTrackActive = true;
-  syncBackgroundAudio();
-}
-
-function stopShoutTrack() {
-  shoutTrackActive = false;
-  shoutTrackAudio.pause();
-
-  try {
-    shoutTrackAudio.currentTime = 0;
-  } catch (error) {
-  }
-}
-
-//returns true while the shout track is playing instead of the gameplay music
-
-function updateShoutTrack() {
-  if (!shoutTrackActive) {
-    return false;
-  }
-
-  if (
-    shoutTrackAudio.ended ||
-    shoutTrackAudio.currentTime >= SHOUT_TRACK_SECONDS
-  ) {
-    stopShoutTrack();
-    return false;
-  }
-
-  backgroundAudio.pause();
-
-  if (shoutTrackAudio.paused) {
-    const playPromise = shoutTrackAudio.play();
-
-    if (playPromise !== undefined) {
-      playPromise.catch((error) => {
-        //pausing the game interrupts play(), which is not a failure
-        if (error.name !== "AbortError") {
-          console.log("Shout Track could not play.", error);
-          stopShoutTrack();
-        }
-      });
-    }
-  }
-
-  return true;
-}
-
-//sound effects
-
-function playMilestoneEffect() {
-  playOneShot(effectAudio);
-}
-
-function playCoinSound() {
-  playOneShot(coinAudio);
-}
-
-//boulder hit sound
-
-function playRockSound() {
-  playOneShot(rockAudio);
-}
-
-//hand pointer over buttons
-//each button adds its area when it is drawn
-
-let clickAreas = [];
-
-function addClickArea(x, y, w, h) {
-  clickAreas.push({ x, y, w, h });
-}
-
-//p5 measures from outside the game's border, so take the border off
-function borderOffset() {
-  const canvas = gameCanvas.elt;
-  return canvas.clientLeft * width / canvas.clientWidth;
-}
-
-function updatePointer() {
-  const x = mouseX - borderOffset();
-  const y = mouseY - borderOffset();
-
-  const overButton = clickAreas.some(
-    (area) =>
-      x >= area.x && x <= area.x + area.w &&
-      y >= area.y && y <= area.y + area.h
-  );
-
-  gameCanvas.elt.style.cursor = overButton ? "pointer" : "default";
-  clickAreas = [];
-}
-
-//main draw loop
-
-function draw() {
-  updatePointer();
-  syncCharacterVisibility();
-  positionVisibleCharacters();
-  syncBackgroundAudio();
-
-  background(
-    gameState === "start" || gameState === "introLoading"
-      ? COLORS.black
-      : COLORS.white
-  );
-
-  if (gameState === "introLoading") {
-    drawIntroLoadingScreen();
-  } else if (gameState === "start") {
-    drawStartScreen();
-  } else if (gameState === "characterSelect") {
-    drawCharacterSelectScreen();
-  } else if (gameState === "levelSelect") {
-    drawLevelSelectScreen();
-  } else if (gameState === "difficultySelect") {
-    drawDifficultyScreen();
-  } else if (gameState === "loading") {
-    drawLoadingScreen();
-  } else if (gameState === "preparation") {
-    drawPreparationScreen();
-  } else if (gameState === "playing") {
-    playGame();
-  } else if (gameState === "paused") {
-    drawPauseScreen();
-  } else if (gameState === "gameover") {
-    drawGameOverScreen();
-  }
-}
-
-//intro loading screen
-
-function drawIntroLoadingScreen() {
-  const elapsed = millis() - introLoadingStartedAt;
-
-  if (
-    HomeFadeImage &&
-    HomeFadeImage.width > 0
-  ) {
-    drawPicture(
-      HomeFadeImage,
-      width / 2,
-      height / 2,
-      width,
-      height
-    );
-  } else {
-    background(COLORS.black);
-  }
-
-  const progress = constrain(
-    elapsed / INTRO_LOADING_DURATION,
-    0,
-    picturesLoaded() ? 1 : 0.99
-  );
-
-  //the browser only allows sound after a tap, so PLAY starts the music
-  if (progress >= 1) {
-    introReady = true;
-    drawButton("PLAY", 135, 285, 130, 38);
-  } else {
-    drawIntroLoadingBar(progress);
-  }
-}
-
-//intro loading bar
-
-function drawIntroLoadingBar(progress) {
-  const barWidth = 240;
-  const barHeight = 12;
-  const barX = (width - barWidth) / 2;
-  const barY = 300;
-
-  noStroke();
-  fill(0, 0, 0, 110);
-
-  rect(
-    barX - 5,
-    barY - 5,
-    barWidth + 10,
-    barHeight + 10,
-    10
-  );
-
-  noFill();
-  stroke(COLORS.white);
-  strokeWeight(2);
-
-  rect(
-    barX,
-    barY,
-    barWidth,
-    barHeight,
-    8
-  );
-
-  noStroke();
-  fill(COLORS.white);
-
-  rect(
-    barX,
-    barY,
-    barWidth * progress,
-    barHeight,
-    8
-  );
-
-  push();
-
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(16);
-  stroke(COLORS.black);
-  strokeWeight(3);
-  fill(COLORS.white);
-
-  text("Loading...", width / 2, barY - 20);
-  text(floor(progress * 100) + "%", width / 2, barY + 32);
-
-  pop();
-}
-
-//character visibility
-
-function syncCharacterVisibility() {
-  let visibleCharacters = [];
-
-  if (
-    gameState === "start" ||
-    gameState === "characterSelect"
-  ) {
-    visibleCharacters = [0, 1];
-  } else if (
-    gameState === "preparation" ||
-    gameState === "playing" ||
-    gameState === "paused"
-  ) {
-    visibleCharacters = [selectedCharacter];
-  }
-
-  characterElements.forEach((img, index) => {
-    img.style.visibility =
-      visibleCharacters.includes(index)
-        ? "visible"
-        : "hidden";
-
-    img.style.opacity = "1";
-  });
-}
-
-//high score
-
+```javascript
 function loadHighScore() {
   try {
-    highScore =
-      Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+    highScore = Number(
+      localStorage.getItem(HIGH_SCORE_KEY) || 0
+    );
   } catch (error) {
     highScore = 0;
   }
@@ -999,381 +519,173 @@ function updateHighScore() {
         String(highScore)
       );
     } catch (error) {
-      // Local storage is optional.
     }
   }
 }
 
-//milestone messages
-
-function checkMilestoneMessage() {
-  const milestones = [
-    {
-      //score: 100,
-      //message: "Overcomer!",
-      //audio: overcomerAudio
-    },
-    {
-      score: 100,
-      message: "Ultra Blessed!",
-      audio: ultraBlessedAudio
-    },
-    {
-      score: 50,
-      message: "Super Blessed!",
-      audio: superBlessedAudio
-    },
-    {
-      score: 25,
-      message: "Blessed!",
-      audio: blessedAudio
-    }
-  ];
-
-  for (const milestone of milestones) {
-    if (
-      milestone.score !== undefined &&
-      score >= milestone.score &&
-      !milestonesShown[milestone.score]
-    ) {
-      milestonesShown[milestone.score] = true;
-
-      playOneShot(milestone.audio);
-
-      return milestone.message;
-    }
-  }
-
-  return null;
-}
-
-//ui elements
-
-function drawPanel(x, y, w, h) {
-  noStroke();
-  fill(COLORS.white);
-  rect(x, y, w, h, 18);
-
-  noFill();
-  stroke(COLORS.black);
-  strokeWeight(2);
-  rect(x, y, w, h, 18);
-}
-
-function drawButton(
-  label,
-  x,
-  y,
-  w,
-  h,
-  primary = true
-) {
-  addClickArea(x, y, w, h);
-
-  stroke(COLORS.black);
-  strokeWeight(1.5);
-
-  fill(primary ? COLORS.red : COLORS.white);
-  rect(x, y, w, h, 12);
-
-  noStroke();
-  fill(primary ? COLORS.white : COLORS.black);
-
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(16);
-  text(label, x + w / 2, y + h / 2);
-}
-
-//icon buttons
-
-function drawIconButton(symbol, x, y, size) {
-  addClickArea(x, y, size, size);
-
-  stroke(COLORS.black);
-  strokeWeight(1.5);
-  fill(COLORS.black);
-
-  rect(x, y, size, size, 12);
-
-  noStroke();
-  fill(COLORS.white);
-
-  if (symbol === "X") {
-    textFont("Arial");
-    textStyle(BOLD);
-    textSize(31);
-    text("×", x + size / 2, y + size / 2 - 1);
-
-  } else if (symbol === "TRY AGAIN") {
-    textFont("Arial");
-    textStyle(BOLD);
-    textSize(34);
-    text("↻", x + size / 2, y + size / 2 - 1);
-
-  } else {
-    noStroke();
-    fill(COLORS.white);
-
-    triangle(
-      x + size * 0.38,
-      y + size * 0.27,
-      x + size * 0.38,
-      y + size * 0.73,
-      x + size * 0.72,
-      y + size * 0.50
-    );
-  }
-}
-
-//top-right pause icon
-
-function drawPauseIcon() {
-  addClickArea(352, 5, 40, 38);
-
-  noStroke();
-  fill(COLORS.black);
-  rect(352, 5, 40, 38, 10);
-
-  fill(COLORS.white);
-  rect(364, 15, 5, 18, 2);
-  rect(375, 15, 5, 18, 2);
-}
-
-//life indicators
-
-function drawLifeIcons() {
-  for (let i = 0; i < STARTING_LIVES; i++) {
-    const x = 298 + i * 38;
-    const y = 68;
-
-    const angel = i < lives ? AngelImage : LostAngelImage;
-
-    if (angel && angel.width > 0) {
-      drawPicture(angel, x, y, 34, 34);
-    } else {
-      noStroke();
-      fill(i < lives ? COLORS.red : 110);
-      textSize(25);
-      text("♥", x, y);
-    }
-  }
-}
-
-//game header
-
-function drawHeader(subtitle) {
-  fill(COLORS.black);
-  noStroke();
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(25);
-
-  text(GAME_TITLE, 200, subtitle ? 35 : 55);
-
-  if (subtitle) {
-    textStyle(NORMAL);
-    textSize(12);
-    fill(COLORS.gray);
-    text(subtitle, 200, 62);
-  }
-}
-
-//back button
-
-function drawBackButton() {
-  addClickArea(15, 355, 38, 30);
-
-  noStroke();
-  fill(COLORS.red);
-  rect(15, 355, 38, 30, 5);
-
-  stroke(COLORS.white);
-  strokeWeight(3);
-  strokeCap(ROUND);
-  strokeJoin(ROUND);
-
-  line(37, 370, 24, 370);
-  line(24, 370, 30, 364);
-  line(24, 370, 30, 376);
-
-  strokeCap(SQUARE);
-  strokeJoin(MITER);
-}
-
-//floating home screen music notes
-
-function getNextHomeNoteCharacterX() {
-  const characterX =
-    nextHomeNoteCharacter === 0 ? 70 : 340;
-
-  nextHomeNoteCharacter = 1 - nextHomeNoteCharacter;
-
-  return characterX;
-}
-
-function spawnHomeMusicNote() {
-  homeMusicNotes.push({
-    x: getNextHomeNoteCharacterX() + random(-18, 18),
-    y: random(250, 270),
-    symbol: random(HOME_NOTE_SYMBOLS),
-    size: random(19, 29),
-    speed: random(0.8, 1.5),
-    drift: random(-0.35, 0.35),
-    alpha: 255
-  });
-}
-
-function drawHomeMusicNotes() {
-  if (millis() >= nextHomeNoteAt) {
-    spawnHomeMusicNote();
-    nextHomeNoteAt = millis() + 800;
-  }
-
-  for (let i = homeMusicNotes.length - 1; i >= 0; i--) {
-    const note = homeMusicNotes[i];
-
-    note.y -= note.speed;
-    note.x += note.drift;
-    note.alpha -= 0.7;
-
-    push();
-
-    textFont("Arial");
-    textStyle(BOLD);
-    textAlign(CENTER, CENTER);
-    textSize(note.size);
-
-    stroke(255, note.alpha);
-    strokeWeight(1.5);
-    fill(0, 0, 0, note.alpha);
-
-    text(note.symbol, note.x, note.y);
-
-    pop();
-
-    if (note.y < -25 || note.alpha <= 0) {
-      homeMusicNotes.splice(i, 1);
-    }
-  }
-}
-
-//home screen
-
-function drawStartScreen() {
-  background(COLORS.black);
-
-  if (ChoirBGImage && ChoirBGImage.width > 0) {
-    drawPicture(ChoirBGImage, width / 2, height / 2, width, height);
-  }
-
-  if (BUGLogoImage && BUGLogoImage.width > 0) {
-    const scale = Math.min(
-      280 / BUGLogoImage.width,
-      115 / BUGLogoImage.height
-    );
-
-    drawPicture(
-      BUGLogoImage,
-      200,
-      80,
-      BUGLogoImage.width * scale,
-      BUGLogoImage.height * scale
-    );
-  }
-
-  drawHomeMusicNotes();
-
-  drawCharacterImage(0, 74, 313, 145, 165);
-  drawCharacterImage(1, 330, 300, 145, 165);
-
-  noStroke();
-  fill(0, 0, 0, 180);
-  rect(160, 298, 80, 22, 11);
-
-  fill(COLORS.white);
-  textFont("Arial");
-  textStyle(BOLD);
-  textSize(12);
-  text("BEST: " + highScore, 200, 309);
-
-  drawButton("ENTER", 135, 330, 130, 38);
-}
-
-//holy ghost character flashing
-
-function shouldFlashHolyGhostCharacter() {
-  if (!holyGhostActive) {
-    return false;
-  }
-
-  return (
-    millis() < holyGhostEndTime &&
-    floor(millis() / HOLY_GHOST_FLASH_SPEED) % 2 === 0
-  );
-}
-
-//animated character gifs
-
-function drawCharacterImage(index, x, y, maxW, maxH) {
-  const img = characterElements[index];
-
-  if (!img || !gameCanvas) {
-    return;
-  }
-
-  const canvasRect = gameCanvas.elt.getBoundingClientRect();
-
-  const scaleX = canvasRect.width / width;
-  const scaleY = canvasRect.height / height;
-
-  const imageScale = Math.min(maxW / 1500, maxH / 1500);
-
-  const imageWidth = 1500 * imageScale;
-  const imageHeight = 1500 * imageScale;
-
-  img.style.width = imageWidth * scaleX + "px";
-  img.style.height = imageHeight * scaleY + "px";
-
-  img.style.left =
-    canvasRect.left +
-    window.scrollX +
-    (x - imageWidth / 2) * scaleX +
-    "px";
-
-  img.style.top =
-    canvasRect.top +
-    window.scrollY +
-    (y - imageHeight / 2) * scaleY +
-    "px";
-
-  img.style.opacity = "1";
-  img.style.visibility = "visible";
-
-  if (
-    index === selectedCharacter &&
-    gameState === "playing" &&
-    shouldFlashHolyGhostCharacter()
-  ) {
-    img.style.filter = "brightness(0) invert(1)";
-  } else {
-    img.style.filter = "none";
-  }
-}
+//character positioning
 
 function positionVisibleCharacters() {
   if (!gameCanvas || !characterElements.length) {
     return;
   }
+
+  const canvasRect = gameCanvas.elt.getBoundingClientRect();
+  const scaleX = canvasRect.width / width;
+  const scaleY = canvasRect.height / height;
+
+  characterElements.forEach((img, index) => {
+    if (img.style.visibility !== "visible") {
+      return;
+    }
+
+    let x;
+    let y;
+    let w;
+    let h;
+
+    if (
+      gameState === "start" ||
+      gameState === "characterSelect"
+    ) {
+      x = index === 0 ? 105 : 295;
+      y = gameState === "start" ? 260 : 185;
+      w = 130;
+      h = 150;
+
+    } else {
+      x = player.x;
+      y = player.y;
+      w = player.width;
+      h = player.height;
+    }
+
+    img.style.left =
+      canvasRect.left + window.scrollX +
+      (x - w / 2) * scaleX + "px";
+
+    img.style.top =
+      canvasRect.top + window.scrollY +
+      (y - h / 2) * scaleY + "px";
+
+    img.style.width = w * scaleX + "px";
+    img.style.height = h * scaleY + "px";
+  });
+}
+
+//character image
+
+function drawCharacterImage(character, x, y, w, h) {
+  const img = characterElements[character];
+
+  if (!img) {
+    return;
+  }
+
+  img.style.left =
+    gameCanvas.elt.getBoundingClientRect().left +
+    window.scrollX +
+    (x - w / 2) * gameCanvas.elt.getBoundingClientRect().width / width +
+    "px";
+
+  img.style.top =
+    gameCanvas.elt.getBoundingClientRect().top +
+    window.scrollY +
+    (y - h / 2) * gameCanvas.elt.getBoundingClientRect().height / height +
+    "px";
+
+  img.style.width =
+    w * gameCanvas.elt.getBoundingClientRect().width / width +
+    "px";
+
+  img.style.height =
+    h * gameCanvas.elt.getBoundingClientRect().height / height +
+    "px";
+}
+
+//home screen
+
+function drawStartScreen() {
+  if (
+    HomeFadeImage &&
+    HomeFadeImage.width > 0
+  ) {
+    drawPicture(
+      HomeFadeImage,
+      width / 2,
+      height / 2,
+      width,
+      height
+    );
+  } else {
+    background(COLORS.black);
+  }
+
+  if (
+    BUGLogoImage &&
+    BUGLogoImage.width > 0
+  ) {
+    drawPicture(
+      BUGLogoImage,
+      width / 2,
+      105,
+      270,
+      125
+    );
+  }
+
+  drawHomeMusicNotes();
+
+  drawButton("PLAY", 115, 330, 170, 38);
+}
+
+//home screen music notes
+
+function drawHomeMusicNotes() {
+  if (millis() >= nextHomeNoteAt) {
+    homeMusicNotes.push({
+      character: nextHomeNoteCharacter,
+      symbol: random(HOME_NOTE_SYMBOLS),
+      x: nextHomeNoteCharacter === 0 ? 105 : 295,
+      y: 235,
+      until: millis() + 1000
+    });
+
+    nextHomeNoteCharacter =
+      (nextHomeNoteCharacter + 1) % 2;
+
+    nextHomeNoteAt = millis() + 600;
+  }
+
+  homeMusicNotes = homeMusicNotes.filter(
+    (note) => note.until > millis()
+  );
+
+  homeMusicNotes.forEach((note) => {
+    const progress =
+      1 - (note.until - millis()) / 1000;
+
+    fill(COLORS.white);
+    noStroke();
+    textFont("Arial");
+    textStyle(BOLD);
+    textSize(24);
+
+    text(
+      note.symbol,
+      note.x + sin(progress * PI * 2) * 12,
+      note.y - progress * 55
+    );
+  });
 }
 
 //character selection
 
-//change clothes button
-
 function openCharacterSelect() {
   gameState = "characterSelect";
   characterSelectionStartedAt = millis();
+
+  selectedCharacter = constrain(selectedCharacter, 0, 1);
 
   playOneShot(choosePlayerAudio);
 }
@@ -1392,101 +704,84 @@ function drawCharacterSelectScreen() {
   const cardXs = [25, 235];
 
   for (let i = 0; i < 2; i++) {
-    const selected = selectedCharacter === i;
+    stroke(COLORS.black);
+    strokeWeight(2);
+    fill(
+      selectedCharacter === i
+        ? COLORS.paleRed
+        : COLORS.white
+    );
 
-    stroke(selected ? COLORS.red : COLORS.lightGray);
-    strokeWeight(selected ? 4 : 2);
-    fill(selected ? COLORS.paleRed : COLORS.white);
-    rect(cardXs[i], 95, 140, 165, 18);
-    addClickArea(cardXs[i], 95, 140, 165);
-
-    drawCardMusicNotes(i, cardXs[i]);
-
-    drawCharacterImage(i, cardXs[i] + 70, 165, 130, 130);
+    rect(cardXs[i], 95, 140, 165, 12);
 
     noStroke();
-    fill(selected ? COLORS.red : COLORS.lightGray);
-    rect(cardXs[i] + 25, 228, 90, 22, 11);
-
-    fill(selected ? COLORS.white : COLORS.black);
+    fill(COLORS.black);
+    textFont("Arial");
     textStyle(BOLD);
-    textSize(11);
-    text(characterNames[i], cardXs[i] + 70, 239);
+    textSize(14);
+    text(characterNames[i], cardXs[i] + 70, 112);
   }
+
+  drawPlayerMusicNotes();
 
   noStroke();
   fill(COLORS.black);
   textFont("Arial");
   textStyle(BOLD);
+  textSize(12);
+
+  text("CHOOSE PLAYER", 200, 295);
+
   textSize(18);
+  text(secondsLeft, 200, 318);
 
-  text("CHOOSE PLAYER", 200, 290);
-
-  fill(COLORS.black);
-  textSize(23);
-
-  text(secondsLeft, 200, 313);
-
-  drawButton("NEXT", 115, 330, 170, 38);
-  
-  if (elapsed >= CHARACTER_SELECTION_DURATION) {
-    openLevelSelect();
-  }
+  drawButton("CONTINUE", 115, 340, 170, 38);
 }
 
-function drawCardMusicNotes(index, cardX) {
-  if (millis() >= nextCardNoteAt[index]) {
-    cardMusicNotes[index].push({
-      x: cardX + 70 + random(-45, 45),
-      y: random(160, 185),
-      symbol: random(HOME_NOTE_SYMBOLS),
-      size: random(18, 25),
-      alpha: 255
-    });
+//player selection music notes
 
-    nextCardNoteAt[index] = millis() + 600;
-  }
+function drawPlayerMusicNotes() {
+  for (let i = 0; i < 2; i++) {
+    if (millis() >= nextCardNoteAt[i]) {
+      cardMusicNotes[i].push({
+        symbol: random(HOME_NOTE_SYMBOLS),
+        x: i === 0 ? 105 : 295,
+        y: 205,
+        until: millis() + 900
+      });
 
-  push();
-  drawingContext.save();
-
-  drawingContext.beginPath();
-  drawingContext.rect(cardX + 3, 98, 134, 159);
-  drawingContext.clip();
-
-  textSize(20);
-  stroke(255);
-  strokeWeight(1.5);
-
-  for (let i = cardMusicNotes[index].length - 1; i >= 0; i--) {
-    const note = cardMusicNotes[index][i];
-
-    note.y -= 0.7;
-    note.alpha -= 2.5;
-
-    fill(0, 0, 0, note.alpha);
-    stroke(255, note.alpha);
-    textSize(note.size);
-    text(note.symbol, note.x, note.y);
-
-    if (note.alpha <= 0) {
-      cardMusicNotes[index].splice(i, 1);
+      nextCardNoteAt[i] = millis() + 700;
     }
-  }
 
-  drawingContext.restore();
-  pop();
+    cardMusicNotes[i] = cardMusicNotes[i].filter(
+      (note) => note.until > millis()
+    );
+
+    cardMusicNotes[i].forEach((note) => {
+      const progress =
+        1 - (note.until - millis()) / 900;
+
+      fill(COLORS.red);
+      noStroke();
+      textFont("Arial");
+      textStyle(BOLD);
+      textSize(22);
+
+      text(
+        note.symbol,
+        note.x + sin(progress * PI * 2) * 10,
+        note.y - progress * 45
+      );
+    });
+  }
 }
 
 //level selection
 
 function openLevelSelect() {
   gameState = "levelSelect";
-  selectedLevel = 1;
   levelSelectionStartedAt = millis();
 }
-
-//draw level selection screen
 
 function drawLevelSelectScreen() {
   drawHeader();
@@ -1499,73 +794,7 @@ function drawLevelSelectScreen() {
     ceil((LEVEL_SELECTION_DURATION - elapsed) / 1000)
   );
 
-  const levels = [
-    {
-      number: "LEVEL 1",
-      status: "",
-      key: 1,
-      y: 92,
-      available: true
-    },
-    {
-      number: "LEVEL 2",
-      status: "COMING SOON",
-      key: 2,
-      y: 152,
-      available: false
-    },
-    {
-      number: "LEVEL 3",
-      status: "COMING SOON",
-      key: 3,
-      y: 212,
-      available: false
-    }
-  ];
-
-  levels.forEach((level) => {
-    const selected =
-      selectedLevel === level.key && level.available;
-
-    stroke(COLORS.black);
-    strokeWeight(1);
-
-    fill(
-      selected
-        ? COLORS.red
-        : COLORS.white
-    );
-
-    rect(75, level.y, 250, 48, 24);
-
-    if (level.available) {
-      addClickArea(75, level.y, 250, 48);
-    }
-
-    noStroke();
-
-    fill(
-      selected
-        ? COLORS.white
-        : level.available
-          ? COLORS.black
-          : COLORS.gray
-    );
-
-    textFont("Arial");
-    textStyle(BOLD);
-
-    if (level.available) {
-      textSize(16);
-      text(level.number, 200, level.y + 24);
-    } else {
-      textSize(14);
-      text(level.number, 200, level.y + 16);
-
-      textSize(10);
-      text("COMING SOON", 200, level.y + 32);
-    }
-  });
+  drawPanel(75, 92, 250, 48);
 
   noStroke();
   fill(COLORS.black);
@@ -1573,18 +802,20 @@ function drawLevelSelectScreen() {
   textStyle(BOLD);
   textSize(18);
 
-  text("CHOOSE LEVEL", 200, 290);
+  text("LEVEL 1", 200, 116);
+
+  fill(COLORS.gray);
+  textSize(13);
+  text("MORE LEVELS COMING SOON", 200, 180);
 
   fill(COLORS.black);
-  textSize(23);
+  textSize(12);
+  text("CHOOSE LEVEL", 200, 285);
 
-  text(secondsLeft, 200, 313);
+  textSize(18);
+  text(secondsLeft, 200, 310);
 
-  drawButton("NEXT", 115, 330, 170, 38);
-
-  if (elapsed >= LEVEL_SELECTION_DURATION) {
-    openDifficultySelect();
-  }
+  drawButton("CONTINUE", 115, 340, 170, 38);
 }
 
 //difficulty selection
@@ -1607,175 +838,190 @@ function drawDifficultyScreen() {
     ceil((DIFFICULTY_SELECTION_DURATION - elapsed) / 1000)
   );
 
-  const choices = [
-    { name: "EASY", key: "easy", y: 92 },
-    { name: "MEDIUM", key: "medium", y: 152 },
-    { name: "DIFFICULT", key: "hard", y: 212 }
-  ];
-
-  choices.forEach((choice) => {
-    const selected = selectedDifficulty === choice.key;
-
-    stroke(COLORS.black);
-    strokeWeight(1);
-    fill(selected ? COLORS.red : COLORS.white);
-    rect(75, choice.y, 250, 48, 24);
-    addClickArea(75, choice.y, 250, 48);
-
-    noStroke();
-    fill(selected ? COLORS.white : COLORS.black);
-    textStyle(BOLD);
-    textSize(16);
-    text(choice.name, 200, choice.y + 24);
-  });
-
   noStroke();
   fill(COLORS.black);
   textFont("Arial");
   textStyle(BOLD);
   textSize(18);
+  text("CHOOSE DIFFICULTY", 200, 65);
 
-  text("CHOOSE DIFFICULTY", 200, 290);
+  drawButton(
+    "EASY",
+    65,
+    90,
+    270,
+    55,
+    selectedDifficulty === "easy"
+  );
+
+  drawButton(
+    "MEDIUM",
+    65,
+    150,
+    270,
+    55,
+    selectedDifficulty === "medium"
+  );
+
+  drawButton(
+    "DIFFICULT",
+    65,
+    210,
+    270,
+    55,
+    selectedDifficulty === "hard"
+  );
 
   fill(COLORS.black);
-  textSize(23);
+  textSize(12);
+  text("STARTING IN", 200, 295);
 
-  text(secondsLeft, 200, 313);
+  textSize(18);
+  text(secondsLeft, 200, 315);
 
-  drawButton("START", 115, 330, 170, 38);
-
-  if (elapsed >= DIFFICULTY_SELECTION_DURATION) {
-    beginGame();
-  }
+  drawButton("START GAME", 115, 340, 170, 38);
 }
 
 //loading screen
 
 function drawLoadingScreen() {
-  fill(COLORS.black);
-  noStroke();
-  textSize(15);
+  drawGameplayBackground();
 
-  text("Loading...", 200, 185);
+  const elapsed = millis() - loadingStartedAt;
 
-  const progress = constrain(
-    (millis() - loadingStartedAt) / 1800,
-    0,
-    1
-  );
-
-  noFill();
-  stroke(COLORS.black);
-  strokeWeight(2);
-
-  rect(75, 225, 250, 16, 8);
-
-  noStroke();
-  fill(COLORS.red);
-
-  rect(75, 225, 250 * progress, 16, 8);
-
-  if (progress >= 1) {
+  if (elapsed >= 1500) {
     gameState = "preparation";
     preparationStartedAt = millis();
+    remainingTime = 90;
+    lastTimerUpdate = millis();
   }
+
+  drawPlayer();
 }
 
-//preparation countdown
+//preparation screen
 
 function drawPreparationScreen() {
   drawGameplayBackground();
 
-  drawGameplayHUD(true);
   drawPlayer();
 
   const elapsed = millis() - preparationStartedAt;
 
   if (elapsed < GET_READY_DURATION) {
-    fill(COLORS.red);
-    noStroke();
-    textStyle(BOLD);
-    textSize(27);
+    drawPreparationText("GET READY!");
 
-    text("GET READY...", 200, 185);
-    return;
-  }
+  } else if (elapsed < GET_READY_DURATION + COUNTDOWN_DURATION) {
+    const countdown = 3 - floor(
+      (elapsed - GET_READY_DURATION) / 1000
+    );
 
-  const countdownElapsed = elapsed - GET_READY_DURATION;
+    drawPreparationText(String(countdown));
 
-  if (countdownElapsed < COUNTDOWN_DURATION) {
-    const countdown = 3 - floor(countdownElapsed / 1000);
-
-    fill(COLORS.red);
-    noStroke();
-    textStyle(BOLD);
-    textSize(38);
-
-    text(countdown, 200, 185);
-    return;
-  }
-
-  if (countdownElapsed < COUNTDOWN_DURATION + GO_DURATION) {
-    fill(COLORS.red);
-    noStroke();
-    textStyle(BOLD);
-    textSize(38);
-
-    text("GO!", 200, 185);
-    return;
-  }
-
-  gameState = "playing";
-  pausedFromPreparation = false;
-  lastTimerUpdate = millis();
-
-  nextSpawnAt = millis() + 400;
-  nextBoulderSpawnAt = millis() + 2500;
-
-  fallingNotes = [];
-  fallingBoulders = [];
-  moneyBag = null;
-  moneyBagSpawned = false;
-  holyGhostPickups = [];
-
-  scheduleNextMoneyBag();
-  scheduleNextHolyGhost();
-}
-
-//difficulty settings
-
-function setDifficulty() {
-  if (selectedDifficulty === "easy") {
-    remainingTime = 90;
-    totalCoinsToSpawn = 130;
-    noteSpeed = 2;
-    spawnInterval = (90 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 5000;
-    player.speed = 5;
-
-  } else if (selectedDifficulty === "medium") {
-    remainingTime = 60;
-    totalCoinsToSpawn = 160;
-    noteSpeed = 3;
-    spawnInterval = (60 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 4500;
-    player.speed = 5.5;
+  } else if (
+    elapsed < GET_READY_DURATION + COUNTDOWN_DURATION + GO_DURATION
+  ) {
+    drawPreparationText("GO!");
 
   } else {
-    remainingTime = 55;
-    totalCoinsToSpawn = 190;
-    noteSpeed = 3.5;
-    spawnInterval = (55 * 1000) / totalCoinsToSpawn;
-    boulderSpawnInterval = 3000;
-    player.speed = 6;
-  }
+    gameState = "playing";
+    lastTimerUpdate = millis();
 
-  coinsSpawned = 0;
+    nextSpawnAt = millis();
+    nextBoulderSpawnAt = millis() + 1500;
+
+    syncBackgroundAudio();
+  }
+}
+
+//preparation text
+
+function drawPreparationText(message) {
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(38);
+  text(message, 200, 185);
+}
+
+//header
+
+function drawHeader() {
+  noStroke();
+  fill(COLORS.black);
+  rect(0, 0, width, 48);
+
+  fill(COLORS.white);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(20);
+  text(GAME_TITLE, 200, 24);
+}
+
+//back button
+
+function drawBackButton() {
+  drawButton("< BACK", 15, 355, 38, 30, false);
+}
+
+//button
+
+function drawButton(
+  label,
+  x,
+  y,
+  w,
+  h,
+  selected = false
+) {
+  stroke(COLORS.black);
+  strokeWeight(2);
+  fill(selected ? COLORS.paleRed : COLORS.white);
+
+  rect(x, y, w, h, 10);
+
+  noStroke();
+  fill(COLORS.black);
+  textFont("Arial");
+  textStyle(BOLD);
+  textSize(14);
+  textAlign(CENTER, CENTER);
+
+  text(label, x + w / 2, y + h / 2);
+
+  addClickArea(x, y, w, h);
+}
+
+//panel
+
+function drawPanel(x, y, w, h) {
+  stroke(COLORS.black);
+  strokeWeight(2);
+  fill(COLORS.white);
+  rect(x, y, w, h, 15);
 }
 
 //player
 
 function drawPlayer() {
+  if (playerFallen && millis() >= playerFallEndTime) {
+    playerFallen = false;
+    playerFallEndTime = 0;
+
+    if (holyGhostActive) {
+      const shoutFile = selectedCharacter === 0
+        ? "assets/MaleShout.webp"
+        : "assets/FemaleShout.webp";
+
+      if (characterElements[selectedCharacter]) {
+        characterElements[selectedCharacter].src = shoutFile;
+      }
+    } else {
+      wearEquippedOutfits();
+    }
+  }
+
   drawCharacterImage(
     selectedCharacter,
     player.x,
@@ -1785,7 +1031,13 @@ function drawPlayer() {
   );
 }
 
+//player movement
+
 function movePlayer() {
+  if (playerFallen) {
+    return;
+  }
+
   if (movingLeft) {
     player.x -= player.speed;
   }
@@ -1805,58 +1057,7 @@ function movePlayer() {
   );
 }
 
-//coin spawning
-
-function spawnNote() {
-  const type = 0;
-  const size = 45;
-  let x = random(28, width - 28);
-
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const blocked = fallingBoulders.some(
-      (boulder) => boulder.y < 30 && abs(boulder.x - x) < 65
-    );
-
-    if (!blocked) {
-      break;
-    }
-
-    x = random(28, width - 28);
-  }
-
-  fallingNotes.push({
-    type,
-    x,
-    y: -size,
-    size,
-    speed: noteSpeed
-  });
-}
-
-//boulder spawning
-
-function spawnBoulder() {
-  fallingBoulders.push({
-    x: random(40, width - 40),
-    y: -75,
-    size: 50,
-    speed: noteSpeed * random(0.9, 1.2)
-  });
-}
-
-//draw boulders
-
-function drawBoulder(boulder) {
-  if (BoulderImage && BoulderImage.width > 0) {
-    drawPicture(BoulderImage, boulder.x, boulder.y, boulder.size, boulder.size);
-  } else {
-    fill(COLORS.gray);
-    noStroke();
-    circle(boulder.x, boulder.y, boulder.size);
-  }
-}
-
-//update and draw boulders
+//boulder movement and collision
 
 function updateAndDrawBoulders() {
   for (let i = fallingBoulders.length - 1; i >= 0; i--) {
@@ -1864,21 +1065,29 @@ function updateAndDrawBoulders() {
 
     boulder.y += boulder.speed;
 
-    drawBoulder(boulder);
+    if (
+      BoulderImage &&
+      BoulderImage.width > 0
+    ) {
+      drawPicture(
+        BoulderImage,
+        boulder.x,
+        boulder.y,
+        boulder.size,
+        boulder.size
+      );
+    }
 
     if (isBoulderCaught(boulder)) {
-      fallingBoulders.splice(i, 1);
-
-      if (holyGhostActive) {
-        continue;
-      }
-
       playRockSound();
+
+      startPlayerFall();
 
       lives--;
 
+      fallingBoulders.splice(i, 1);
+
       if (lives <= 0) {
-        lives = 0;
         endGame("lives");
         return;
       }
@@ -1889,9 +1098,13 @@ function updateAndDrawBoulders() {
   }
 }
 
-//boulder collision
+//boulder collision detection
 
 function isBoulderCaught(boulder) {
+  if (playerFallen) {
+    return false;
+  }
+
   const playerLeft = player.x - 43;
   const playerRight = player.x + 43;
   const playerTop = player.y - 48;
@@ -1905,48 +1118,45 @@ function isBoulderCaught(boulder) {
   );
 }
 
-//money bag special reward
+//spawn boulders
 
-function scheduleNextMoneyBag() {
-  // Random appearance every 8–18 seconds.
-  nextMoneyBagSpawnTime = millis() + random(8000, 18000);
-
-  if (!holyGhostSpawnedThisRound) {
-    nextHolyGhostSpawnTime = max(
-      nextHolyGhostSpawnTime,
-      nextMoneyBagSpawnTime + SPECIAL_ITEM_SPAWN_GAP
-    );
+function spawnBoulder() {
+  if (!BoulderImage || BoulderImage.width <= 0) {
+    return;
   }
+
+  fallingBoulders.push({
+    x: random(35, width - 35),
+    y: -50,
+    size: 55,
+    speed: noteSpeed * 0.85
+  });
 }
 
+//money bag spawning
+
+function scheduleNextMoneyBag() {
+  nextMoneyBagSpawnTime =
+    millis() + random(9000, 14000);
+}
+
+//money bag movement and collision
+
 function updateAndDrawMoneyBag() {
-
-  // Spawn the money bag once, when its random timer expires.
-  if (
-    moneyBag === null &&
-    !moneyBagSpawned &&
-    millis() >= nextMoneyBagSpawnTime
-  ) {
-    moneyBagSpawned = true;
-
-    moneyBag = {
-      x: random(35, width - 35),
-      y: -60,
-      size: 60,
-      speed: noteSpeed * 0.5
-    };
+  if (!moneyBagSpawned && millis() >= nextMoneyBagSpawnTime) {
+    spawnMoneyBag();
   }
 
-  // Nothing to update if no money bag exists.
   if (!moneyBag) {
     return;
   }
 
-  // Move the money bag downward.
   moneyBag.y += moneyBag.speed;
 
-  // Draw the money bag.
-  if (MoneyBagImage && MoneyBagImage.width > 0) {
+  if (
+    MoneyBagImage &&
+    MoneyBagImage.width > 0
+  ) {
     drawPicture(
       MoneyBagImage,
       moneyBag.x,
@@ -1956,50 +1166,53 @@ function updateAndDrawMoneyBag() {
     );
   }
 
-  // Player catches the money bag.
   if (isNoteCaught(moneyBag)) {
-
     playCoinSound();
-    playOneShot(hallelujahAudio);
 
     score += 5;
-
-    floatingMessages.push({
-      text: checkMilestoneMessage() || "MONEY BAG +5",
-      x: constrain(moneyBag.x, 70, 330),
-      y: moneyBag.y - 24,
-      until: millis() + 1200
-    });
-
     updateHighScore();
 
-    moneyBag = null;
+    floatingMessages.push({
+      text: "+5",
+      x: moneyBag.x,
+      y: moneyBag.y,
+      until: millis() + 650
+    });
 
-  } else if (
-    moneyBag.y - moneyBag.size / 2 > height
-  ) {
-
-    // Remove the money bag if it misses the player.
     moneyBag = null;
+    scheduleNextMoneyBag();
+
+  } else if (moneyBag.y - moneyBag.size / 2 > height) {
+    moneyBag = null;
+    scheduleNextMoneyBag();
   }
+}
+
+//spawn money bag
+
+function spawnMoneyBag() {
+  if (!MoneyBagImage || MoneyBagImage.width <= 0) {
+    return;
+  }
+
+  moneyBagSpawned = true;
+
+  moneyBag = {
+    x: random(40, width - 40),
+    y: -55,
+    size: 55,
+    speed: noteSpeed * 0.65
+  };
 }
 
 //holy ghost spawning
 
 function scheduleNextHolyGhost() {
-  const randomDelay = random(10000, 18000);
-
-  nextHolyGhostSpawnTime = max(
-    millis() + randomDelay,
-    nextMoneyBagSpawnTime + SPECIAL_ITEM_SPAWN_GAP
-  );
+  nextHolyGhostSpawnTime =
+    millis() + random(12000, 18000);
 }
 
 function spawnHolyGhost() {
-  if (holyGhostSpawnedThisRound) {
-    return;
-  }
-
   if (!HolyGhostImage || HolyGhostImage.width <= 0) {
     return;
   }
@@ -2035,7 +1248,9 @@ function deactivateHolyGhost() {
   holyGhostEndTime = 0;
 
   //switch the shout animation back to the equipped outfit
-  wearEquippedOutfits();
+  if (!playerFallen) {
+    wearEquippedOutfits();
+  }
 }
 
 function updateHolyGhostPower() {
@@ -2097,6 +1312,10 @@ function updateAndDrawHolyGhostPickups() {
 //holy ghost collision detection
 
 function isHolyGhostCaught(holyGhost) {
+  if (playerFallen) {
+    return false;
+  }
+
   const playerLeft = player.x - 43;
   const playerRight = player.x + 43;
   const playerTop = player.y - 48;
@@ -2167,7 +1386,7 @@ function playGame() {
   } else {
     background(COLORS.white);
   }
-  
+
   updateTimer();
   updateHolyGhostPower();
   movePlayer();
@@ -2349,6 +1568,10 @@ function updateAndDrawNotes() {
 //coin collision detection
 
 function isNoteCaught(note) {
+  if (playerFallen) {
+    return false;
+  }
+
   const playerLeft = player.x - 43;
   const playerRight = player.x + 43;
   const playerTop = player.y - 48;
@@ -2584,6 +1807,10 @@ function beginGame() {
   fallingBoulders = [];
   floatingMessages = [];
 
+  playerFallen = false;
+  playerFallEndTime = 0;
+  wearEquippedOutfits();
+
   moneyBag = null;
   moneyBagSpawned = false;
 
@@ -2630,6 +1857,8 @@ function exitToHome() {
   gameState = "start";
 
   pausedFromPreparation = false;
+  playerFallen = false;
+  playerFallEndTime = 0;
 
   movingLeft = false;
   movingRight = false;
@@ -2643,6 +1872,7 @@ function exitToHome() {
   holyGhostPickups = [];
 
   deactivateHolyGhost();
+  wearEquippedOutfits();
   stopShoutTrack();
 
   syncBackgroundAudio();
@@ -2834,6 +2064,10 @@ function resumeGame() {
       if (holyGhostActive) {
         holyGhostEndTime += pauseDuration;
       }
+
+      if (playerFallen) {
+        playerFallEndTime += pauseDuration;
+      }
     }
   }
 }
@@ -2928,18 +2162,6 @@ function handleKeyboardDown(event) {
     gameState === "paused"
   ) {
     resumeGame();
-  }
-}
-
-function handleKeyboardUp(event) {
-  const key = (event.key || "").toLowerCase();
-
-  if (event.code === "ArrowLeft" || key === "a") {
-    movingLeft = false;
-  }
-
-  if (event.code === "ArrowRight" || key === "d") {
-    movingRight = false;
   }
 }
 

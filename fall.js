@@ -131,7 +131,11 @@ endGame = function (reason) {
 
 //make the fall animations a little larger
 
-const FALL_SCALE = 1.5;
+const FALL_SCALE = 1.3;
+
+//order: player 1, player 2
+const FALL_OFFSET_X = [7, 10];
+const FALL_OFFSET_Y = [10, 10];
 
 const fallOriginalDrawPlayer = drawPlayer;
 drawPlayer = function () {
@@ -142,8 +146,8 @@ drawPlayer = function () {
 
   drawCharacterImage(
     selectedCharacter,
-    player.x + 7,
-    player.y + 10,
+    player.x + FALL_OFFSET_X[selectedCharacter],
+    player.y + FALL_OFFSET_Y[selectedCharacter],
     player.width * FALL_SCALE,
     player.height * FALL_SCALE
   );

@@ -146,8 +146,8 @@ drawPlayer = function () {
 };
 
 function drawFallenPlayer1() { //player 1
-  const scale = 1.5;
-  const offsetX = 20;
+  const scale = 1.4;
+  const offsetX = 25;
   const offsetY = 6;
 
   drawCharacterImage(

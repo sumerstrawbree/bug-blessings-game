@@ -129,13 +129,12 @@ endGame = function (reason) {
   fallOriginalEnd(reason);
 };
 
-//make the fall animations a little larger
+//scaler
 
-const FALL_SCALE = 1.3;
+const FALL_SCALE = [1.5, 1.3]; //player 1, player 2
 
-//order: player 1, player 2
-const FALL_OFFSET_X = [7, 10];
-const FALL_OFFSET_Y = [10, 10];
+const FALL_OFFSET_X = [7, 10]; //p1, p2
+const FALL_OFFSET_Y = [10, 10]; //p1, p2
 
 const fallOriginalDrawPlayer = drawPlayer;
 drawPlayer = function () {
@@ -144,11 +143,26 @@ drawPlayer = function () {
     return;
   }
 
+//draw the fallen character in the correct position and size
+if (selectedCharacter === 0) {
+  //player 1 (Organ)
   drawCharacterImage(
     selectedCharacter,
-    player.x + FALL_OFFSET_X[selectedCharacter],
-    player.y + FALL_OFFSET_Y[selectedCharacter],
-    player.width * FALL_SCALE,
-    player.height * FALL_SCALE
+    player.x + 7, //adjusts player 1's horizontal position
+    player.y + 10, //adjusts player 1's vertical position
+    player.width * 1.5, //adjusts player 1's width
+    player.height * 1.5 //adjusts player 1's height
   );
+
+} else {
+  //player 2 (Tambourine)
+  drawCharacterImage(
+    selectedCharacter,
+    player.x + 10, //adjusts player 2's horizontal position
+    player.y + 10, //adjusts player 2's vertical position
+    player.width * 1.3, //adjusts player 2's width
+    player.height * 1.3 //adjusts player 2's height
+  );
+}
+);
 };

@@ -143,7 +143,7 @@ drawPlayer = function () {
   drawCharacterImage(
     selectedCharacter,
     player.x,
-    player.y - 50 * (FALL_SCALE - 1),
+    player.y + 10,
     player.width * FALL_SCALE,
     player.height * FALL_SCALE
   );

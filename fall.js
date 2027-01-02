@@ -131,7 +131,7 @@ endGame = function (reason) {
 
 //make the fall animations a little larger
 
-const FALL_SCALE = 1.2;
+const FALL_SCALE = 1.5;
 
 const fallOriginalDrawPlayer = drawPlayer;
 drawPlayer = function () {
